@@ -8,12 +8,27 @@ public class Coin_Counter : MonoBehaviour
 {
     public static int coins;
     const string WalletKey = "CoinWalletBalance";
+    public static event System.Action WalletChanged;
     public static int WalletBalance
     {
         get => PlayerPrefs.GetInt(WalletKey, 0);
-        internal set => PlayerPrefs.SetInt(WalletKey, value);
+        internal set
+        {
+            PlayerPrefs.SetInt(WalletKey, value);
+            WalletChanged?.Invoke();
+        }
     }
     public static int WalletEarned { get; private set; }
+
+#if UNITY_EDITOR
+    [UnityEditor.MenuItem("Tools/Add 2000 Coins")]
+    static void AddTestCoins()
+    {
+        WalletBalance = (int)System.Math.Min(int.MaxValue, (long)WalletBalance + 2000);
+        PlayerPrefs.Save();
+        Debug.Log("Sugar Rush wallet: " + WalletBalance + " coins");
+    }
+#endif
 
     void Awake()
     {

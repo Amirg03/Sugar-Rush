@@ -45,20 +45,31 @@ public static class ScoreBoard
         if (string.IsNullOrEmpty(json)) return new Table();
 
         string sig = PlayerPrefs.GetString(Key(level) + "_sig", "");
-        if (sig == "")
-        {
-            // Scores saved by the older version (no signature yet): keep them and sign them now
-            PlayerPrefs.SetString(Key(level) + "_sig", Sign(json));
-            PlayerPrefs.Save();
-        }
-        else if (sig != Sign(json))
+        if (sig.Length != 0 && sig != Sign(json))
         {
             Debug.LogWarning("Saved scores were changed by hand - ignoring them.");
             return new Table();
         }
 
-        Table t = JsonUtility.FromJson<Table>(json);
-        return t ?? new Table();
+        Table t;
+        try { t = JsonUtility.FromJson<Table>(json); }
+        catch (ArgumentException) { return new Table(); }
+        if (t == null || t.entries == null) return new Table();
+
+        int removed = t.entries.RemoveAll(e => e == null || string.IsNullOrWhiteSpace(e.name) || e.score <= 0);
+        // Keep historical scores recorded under an invisible name under the default player.
+        int anonymousBest = 0;
+        foreach (Entry e in t.entries)
+            if (!NamePopup.HasVisibleName(e.name)) anonymousBest = Math.Max(anonymousBest, e.score);
+        if (anonymousBest > 0)
+        {
+            removed += t.entries.RemoveAll(e => !NamePopup.HasVisibleName(e.name));
+            Entry fallback = t.entries.Find(e => e.name == "PLAYER");
+            if (fallback == null) t.entries.Add(new Entry { name = "PLAYER", score = anonymousBest });
+            else fallback.score = Math.Max(fallback.score, anonymousBest);
+        }
+        if (sig.Length == 0 || removed > 0) Save(level, t);
+        return t;
     }
 
     static void Save(GameDifficulty.Level level, Table t)
@@ -74,7 +85,7 @@ public static class ScoreBoard
     public static bool Submit(string name, GameDifficulty.Level level, int score)
     {
         if (score <= 0) return false;
-        if (string.IsNullOrEmpty(name)) name = "PLAYER";
+        if (!NamePopup.HasVisibleName(name)) name = "PLAYER";
 
         Table t = Load(level);
         Entry mine = t.entries.Find(e => e.name == name);

@@ -10,14 +10,14 @@ public class SkinPicker : MonoBehaviour
     static readonly Dictionary<string, string> AbilityGuide = new Dictionary<string, string>
     {
         { "Classic", "Hold to fire a steady stream of shots straight up." },
-        { "Mint", "Double the chance of a mint drop. Pick it up to slow enemies for 10s." },
-        { "Gas", "Double the chance of a gas drop. Pick it up for 10s of rapid triple shots." },
+        { "Mint", "Mint drops twice as often on average. Pick it up to slow enemies for 10s." },
+        { "Gas", "Gas drops twice as often on average. Pick it up for 10s of rapid triple shots." },
         { "Herbs", "Double the chance of a ghost appearing. Catch one for a 10s shield." },
-        { "Persian", "Plays traditional Iranian music during the game." },
+        { "Persian", "Plays Iranian music. Mint and gas drop 50% more often on average. Ghost chance is 50% higher." },
         { "Ayran", "Foam spills from both sides of the cup and hits enemies below." },
         { "Water", "Sometimes fires a stream of water shots that rain back down." },
         { "Juice", "Each shot has a 20% chance to fire a seed that breaks any can or cube in one hit." },
-        { "Milk", "A little milk carton visits, flies in a figure eight and fires 9 shots." }
+        { "Milk", "A little milk carton flies a figure eight and keeps firing in all 8 directions until it leaves." }
     };
     readonly List<GameObject> hidden = new List<GameObject>();
     readonly List<Image> cards = new List<Image>();
@@ -70,7 +70,18 @@ public class SkinPicker : MonoBehaviour
         return true;
     }
 
-    void OnDisable() { Close(); }
+    void OnEnable() => Coin_Counter.WalletChanged += RefreshWallet;
+
+    void OnDisable()
+    {
+        Coin_Counter.WalletChanged -= RefreshWallet;
+        Close();
+    }
+
+    void RefreshWallet()
+    {
+        if (wallet != null) wallet.text = "WALLET: " + Coin_Counter.WalletBalance;
+    }
 
     void Build()
     {
@@ -273,7 +284,7 @@ public class SkinPicker : MonoBehaviour
 
     void Refresh()
     {
-        wallet.text = "WALLET: " + Coin_Counter.WalletBalance;
+        RefreshWallet();
         string current = Inventory.Current;
         for (int i = 0; i < cards.Count; i++)
         {

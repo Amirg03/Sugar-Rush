@@ -163,6 +163,15 @@ public class Enemy : MonoBehaviour
         bool isGhost = gameObject.CompareTag("ghost");
         bool isCan = gameObject.CompareTag("Enemy1") || gameObject.CompareTag("Enemy2") || gameObject.CompareTag("Enemy3");
 
+        if (isCan && health <= 0f) return;
+        if (isCan && other.isTrigger && other.transform.parent != null &&
+            other.transform.parent.TryGetComponent<DooghSkinView>(out var player) && other == player.BodyHitbox)
+        {
+            if (!player.TryGetComponent<PlayerShield>(out var shield) || !shield.IsActive)
+                player.gameObject.SetActive(false);
+            return;
+        }
+
         if (other.gameObject.CompareTag("Shooter"))
         {
             if (isGhost)
@@ -175,14 +184,6 @@ public class Enemy : MonoBehaviour
                 Sfx.Play("ghost", 1f, 0f);
                 Destroy(gameObject);
             }
-            else if (isCan)
-            {
-                PlayerShield shield = other.GetComponent<PlayerShield>();
-                if (shield == null || !shield.IsActive)
-                {
-                    other.gameObject.SetActive(false);
-                }
-            }
             return;
         }
 
@@ -191,9 +192,7 @@ public class Enemy : MonoBehaviour
 
         if (other.gameObject.CompareTag("Bullet") && isCan)
         {
-            if (health <= 0f) return;   // already destroyed this frame
-            // A bullet has two colliders, so it can "touch" twice at once. Count each bullet only once:
-            // the first touch uses it up (turns it off), any later touch from it is ignored.
+            // Ignore subsequent contact callbacks for an already recycled bullet.
             if (!other.gameObject.activeSelf) return;
             bool seedHit = other.TryGetComponent<SkinProjectile>(out var projectile) && projectile.IsOrangeSeed;
             health = seedHit ? 0f : health - 1f;

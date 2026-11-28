@@ -9,11 +9,11 @@ public class MainMenu : MonoBehaviour
 
     void OnEnable()
     {
-        DooghSkins.Changed += RefreshWallet;
+        Coin_Counter.WalletChanged += RefreshWallet;
         RefreshWallet();
     }
 
-    void OnDisable() { DooghSkins.Changed -= RefreshWallet; }
+    void OnDisable() { Coin_Counter.WalletChanged -= RefreshWallet; }
 
     void Start()
     {

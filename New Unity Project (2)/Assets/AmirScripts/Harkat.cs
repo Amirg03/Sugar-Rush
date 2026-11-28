@@ -12,15 +12,26 @@ public class Harkat : MonoBehaviour
     float lastX;
     bool dragging;
 
-    void Start()
+    bool resetPointer;
+
+    void OnEnable()
     {
-        lastX = PointerX();
-        dragging = !Application.isMobilePlatform;   // on a computer, always follow the mouse
+        resetPointer = true;
     }
 
     void Update()
     {
-        if (Time.timeScale == 0f) return;   // paused / game over
+        if (Time.timeScale == 0f)
+        {
+            resetPointer = true;
+            return;
+        }
+        if (resetPointer)
+        {
+            lastX = PointerX();
+            dragging = !Application.isMobilePlatform;
+            resetPointer = false;
+        }
 
         if (Application.isMobilePlatform)
         {

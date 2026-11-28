@@ -88,7 +88,7 @@ public class TutorialView : MonoBehaviour
             }
         }
         var scoring = welcome.parent.Find("Page Score/Text").GetComponent<TMP_Text>();
-        scoring.text = "Each hit dents a can. Red cans take four hits. Catch the coins that drop for points.\n\nCoins disappear three seconds after landing.\n\nIf a can or sugar cube touches you, the game ends.";
+        scoring.text = "Red cans take four hits. Catch coins within 3s of landing.\n\nCans and cubes hurt your body. Your wings are safe. A ghost shield protects you.\n\nRevive up to 3 times per run for 200, 500, then 1000 coins.";
         var titleStyle = welcome.Find("Title").GetComponent<TMP_Text>();
         var bodyStyle = welcome.Find("Text").GetComponent<TMP_Text>();
         var wallet = NewPage(titleStyle, "Wallet");

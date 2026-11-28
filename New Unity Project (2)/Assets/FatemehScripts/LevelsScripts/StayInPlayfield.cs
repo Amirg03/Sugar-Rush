@@ -12,7 +12,8 @@ public class StayInPlayfield : MonoBehaviour
     bool insideTop;   // things spawn above the screen: the ceiling only counts once they have come in
     Collider2D[] colliders;
     float minX = float.NegativeInfinity, maxX = float.PositiveInfinity;
-    float minY = float.NegativeInfinity, maxY = float.PositiveInfinity;
+    float minY = float.NegativeInfinity;
+    Camera playCamera;
 
     void Start()
     {
@@ -24,9 +25,7 @@ public class StayInPlayfield : MonoBehaviour
         if (WallBounds("RightWall", out b)) maxX = b.min.x;
         if (WallBounds("Ground", out b)) minY = b.max.y;
 
-        Camera cam = Camera.main;
-        if (useCeiling && cam != null && cam.orthographic)
-            maxY = cam.transform.position.y + cam.orthographicSize;
+        playCamera = Camera.main;
     }
 
     static bool WallBounds(string tag, out Bounds bounds)
@@ -57,11 +56,15 @@ public class StayInPlayfield : MonoBehaviour
             pos.y += minY - me.min.y;
             // cans and sugar use the same shrinking bounce as a normal floor hit
             var bounce = GetComponent<Enemy_Bounce>();
-            vel.y = (bounce != null && vel.y < 0f) ? bounce.NextBounceSpeed() : Mathf.Abs(vel.y);
+            vel.y = (bounce != null && vel.y < 0f) ? bounce.NextBounceSpeed(vel.y) : Mathf.Abs(vel.y);
             moved = true;
         }
-        if (me.max.y <= maxY) insideTop = true;
-        else if (insideTop) { pos.y -= me.max.y - maxY; vel.y = -Mathf.Abs(vel.y); moved = true; }
+        if (useCeiling && playCamera != null && playCamera.orthographic)
+        {
+            float top = playCamera.transform.position.y + playCamera.orthographicSize;
+            if (me.max.y <= top) insideTop = true;
+            else if (insideTop) { pos.y -= me.max.y - top; vel.y = -Mathf.Abs(vel.y); moved = true; }
+        }
 
         if (moved)
         {

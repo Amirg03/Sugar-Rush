@@ -6,6 +6,8 @@ using UnityEngine;
 [RequireComponent(typeof(SpriteRenderer))]
 public class FitBackgroundToCamera : MonoBehaviour
 {
+    Camera cam;
+    float lastAspect, lastSize;
     void Start()
     {
         if (Application.isPlaying)
@@ -16,15 +18,19 @@ public class FitBackgroundToCamera : MonoBehaviour
         Fit();
     }
 
-#if UNITY_EDITOR
-    void Update() { if (!Application.isPlaying) Fit(); }
-#endif
+    void LateUpdate()
+    {
+        if (!Application.isPlaying || cam == null || cam.aspect != lastAspect || cam.orthographicSize != lastSize)
+            Fit();
+    }
 
     void Fit()
     {
-        Camera cam = Camera.main;
+        if (cam == null) cam = Camera.main;
         SpriteRenderer sr = GetComponent<SpriteRenderer>();
         if (cam == null || sr == null || sr.sprite == null || !cam.orthographic) return;
+        lastAspect = cam.aspect;
+        lastSize = cam.orthographicSize;
 
         float viewH = cam.orthographicSize * 2f;
         float viewW = viewH * cam.aspect;

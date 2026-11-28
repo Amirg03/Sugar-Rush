@@ -20,9 +20,11 @@ public class NamePopup : MonoBehaviour
 
     string value = "";
     TouchScreenKeyboard keyboard;
+    Vector2 cardCenter;
 
     void Awake()
     {
+        cardCenter = card.anchoredPosition;
         var go = (RectTransform)card.Find("Go Button");
         var back = (RectTransform)transform.Find("Back Button");
         back.SetParent(card, false);
@@ -34,7 +36,11 @@ public class NamePopup : MonoBehaviour
 
     public static string CurrentName
     {
-        get { return PlayerPrefs.GetString(PrefKey, "PLAYER"); }
+        get
+        {
+            string name = PlayerPrefs.GetString(PrefKey, "PLAYER");
+            return HasVisibleName(name) ? name : "PLAYER";
+        }
     }
 
     public void Show()
@@ -105,13 +111,13 @@ public class NamePopup : MonoBehaviour
     void Refresh()
     {
         display.text = PersianText.Fix(value);
-        if (placeholder != null) placeholder.SetActive(value.Length == 0);
+        if (placeholder != null) placeholder.SetActive(!HasVisibleName(value));
     }
 
     public void Confirm()
     {
-        string name = Clean(value).Trim();
-        if (name.Length == 0)
+        string name = Clean(value).Trim(' ', '\u200c');
+        if (!HasVisibleName(name))
         {
             StopAllCoroutines();
             StartCoroutine(Shake());
@@ -121,6 +127,14 @@ public class NamePopup : MonoBehaviour
         PlayerPrefs.SetString(PrefKey, name);
         PlayerPrefs.Save();
         SceneManager.LoadScene(1);
+    }
+
+    internal static bool HasVisibleName(string name)
+    {
+        if (name == null) return false;
+        foreach (char c in name)
+            if (char.IsLetterOrDigit(c)) return true;
+        return false;
     }
 
     static char Allowed(char c)
@@ -144,16 +158,17 @@ public class NamePopup : MonoBehaviour
         return sb.ToString();
     }
 
+    void OnDisable() { card.anchoredPosition = cardCenter; }
+
     IEnumerator Shake()
     {
-        Vector2 start = card.anchoredPosition;
         float t = 0f;
         while (t < 0.35f)
         {
             t += Time.unscaledDeltaTime;
-            card.anchoredPosition = start + new Vector2(Mathf.Sin(t * 70f) * 18f * (1f - t / 0.35f), 0f);
+            card.anchoredPosition = cardCenter + new Vector2(Mathf.Sin(t * 70f) * 18f * (1f - t / 0.35f), 0f);
             yield return null;
         }
-        card.anchoredPosition = start;
+        card.anchoredPosition = cardCenter;
     }
 }

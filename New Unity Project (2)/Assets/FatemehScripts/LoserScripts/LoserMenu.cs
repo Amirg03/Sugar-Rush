@@ -11,6 +11,10 @@ public class LoserMenu : MonoBehaviour
     public GameOverView view;   // the comic GAME OVER card
 
     private bool shown = false;
+    static readonly int[] reviveCosts = { 200, 500, 1000 };
+    int revivesUsed;
+    bool offeringRevive;
+    bool recordThisRun;
 
     void Update()
     {
@@ -21,7 +25,8 @@ public class LoserMenu : MonoBehaviour
         // Phone back key on the GAME OVER screen goes back to the menu
         else if (shown && Input.GetKeyDown(KeyCode.Escape))
         {
-            GoToMenu();
+            if (offeringRevive) FinishRun();
+            else GoToMenu();
         }
     }
 
@@ -38,25 +43,60 @@ public class LoserMenu : MonoBehaviour
     void Pause()
     {
         shown = true;
+        // Save before the revive prompt: the browser can close while it is open.
+        recordThisRun |= ScoreBoard.Submit(NamePopup.CurrentName, GameDifficulty.Current, Coin_Counter.coins);
         Sfx.Play("lose", 0.9f, 0f);
         Haptics.Buzz();   // vibrate (can be turned off in OPTIONS)
         pauseMenuUI.SetActive(true);
         Time.timeScale = 0f;
         GameIsPaused = true;
+        if (view != null && revivesUsed < reviveCosts.Length)
+        {
+            offeringRevive = true;
+            view.ShowRevive(reviveCosts[revivesUsed], TryRevive, FinishRun);
+        }
+        else ShowFinalScore();
+    }
+
+    void TryRevive()
+    {
+        if (!offeringRevive) return;
+        int cost = reviveCosts[revivesUsed];
+        if (Coin_Counter.WalletBalance < cost) return;
+
+        offeringRevive = false;
+        revivesUsed++;
+        Coin_Counter.WalletBalance -= cost;
+        PlayerPrefs.Save();
+
+        view.HideRevive();
+        pauseMenuUI.SetActive(false);
+        Player.SetActive(true);
+        var shield = Player.GetComponent<PlayerShield>();
+        if (shield == null) shield = Player.AddComponent<PlayerShield>();
+        shield.Activate(2f);
+        shown = false;
+        GameIsPaused = false;
+        Time.timeScale = 1f;
+    }
+
+    void FinishRun()
+    {
+        if (!offeringRevive) return;
+        offeringRevive = false;
+        view.HideRevive();
         ShowFinalScore();
     }
 
-    // Writes the score under "YOUR SCORE", saves it to the SCORES table
-    // and hides the in-game counter at the top.
+    // The result was already checkpointed when the player lost.
     void ShowFinalScore()
     {
         int score = Coin_Counter.coins;
         string player = NamePopup.CurrentName;
-        bool record = ScoreBoard.Submit(player, GameDifficulty.Current, score);
 
         if (view != null)
         {
-            view.Show(player, score, record, GameDifficulty.Current);
+            view.Show(player, score, recordThisRun, GameDifficulty.Current);
         }
         else
         {
@@ -66,7 +106,7 @@ public class LoserMenu : MonoBehaviour
             {
                 text.enableWordWrapping = false;
                 text.text = "YOUR SCORE\n<size=150%>" + score + "</size>"
-                    + (record ? "\n<size=70%><color=#FFD600>NEW RECORD!</color></size>" : "");
+                    + (recordThisRun ? "\n<size=70%><color=#FFD600>NEW RECORD!</color></size>" : "");
             }
         }
 

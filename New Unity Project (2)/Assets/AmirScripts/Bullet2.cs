@@ -5,13 +5,15 @@ using UnityEngine;
 public class Bullet2 : MonoBehaviour
 {
     const float LifeTime = 1f;
-    public Vector2 dir = Vector2.up;   // straight up, or tilted for the CO2 side shots
+    Vector2 dir;
     float bornAt;
 
-    void OnEnable()
+    internal void Launch(Vector3 position, Vector2 direction)
     {
         bornAt = Time.time;
-        dir = Vector2.up;
+        dir = direction.normalized;
+        transform.SetPositionAndRotation(position, Quaternion.FromToRotation(Vector3.up, dir));
+        gameObject.SetActive(true);
     }
 
     // Put a bullet back in the pool (or destroy it if it isn't a pooled bullet)
@@ -27,7 +29,6 @@ public class Bullet2 : MonoBehaviour
     void FixedUpdate()
     {
         if (Time.time - bornAt >= LifeTime) { gameObject.SetActive(false); return; }
-        transform.rotation = Quaternion.FromToRotation(Vector3.up, dir);   // points where it flies
         transform.Translate(dir * 0.17f, Space.World);
     }
 }

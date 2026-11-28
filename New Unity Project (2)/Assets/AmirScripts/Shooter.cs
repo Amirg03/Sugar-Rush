@@ -1,28 +1,28 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 public class Shooter : MonoBehaviour
 {
     SkinAbility ability;
+    Renderer bottleRenderer;
 
     void Awake()
     {
         gameObject.AddComponent<DooghSkinView>();
         ability = gameObject.AddComponent<SkinAbility>();
+        bottleRenderer = GetComponentInChildren<Renderer>();
     }
 
     Vector3 bulletSpawnPoint;
     public GameObject bulletPrefab;
     // Time between two shots while the finger is held down (in seconds).
-    // Based on real time, so it is the same on every phone, fast or slow.
     const float FireInterval = 0.15f;    // roughly 6.7 shots per second
     const float GasFireInterval = 0.1f;  // CO2: 10 shots per second
     float nextFizz;
 
     internal void ShootStandard(Vector3 position, Vector2 direction)
     {
-        GetBullet(position).GetComponent<Bullet2>().dir = direction.normalized;
+        GetBullet(position).Launch(position, direction);
     }
     float lastShot = -10f;
 
@@ -36,22 +36,15 @@ public class Shooter : MonoBehaviour
     bool pressOnUI;
 
     // ---- bullet pool: bullets are reused instead of created/destroyed every shot
-    readonly System.Collections.Generic.List<GameObject> pool = new System.Collections.Generic.List<GameObject>();
+    readonly List<Bullet2> pool = new List<Bullet2>();
 
-    GameObject GetBullet(Vector3 pos)
+    Bullet2 GetBullet(Vector3 pos)
     {
-        pool.RemoveAll(b => b == null);
-        foreach (GameObject b in pool)
+        foreach (Bullet2 shot in pool)
         {
-            if (!b.activeSelf)
-            {
-                b.transform.SetPositionAndRotation(pos, Quaternion.identity);
-                b.SetActive(true);
-                return b;
-            }
+            if (shot != null && !shot.gameObject.activeSelf) return shot;
         }
         var bullet = Instantiate(bulletPrefab, pos, Quaternion.identity);
-        bullet.AddComponent<PolygonCollider2D>();
         // A bullet must never be pushed or turned by anything (the bottle, coins, other bullets):
         // no physics pushing, no rotation, and its colliders only detect hits.
         var rb = bullet.GetComponent<Rigidbody2D>();
@@ -63,17 +56,15 @@ public class Shooter : MonoBehaviour
             rb.freezeRotation = true;
         }
         foreach (var c in bullet.GetComponents<Collider2D>()) c.isTrigger = true;
-        bullet.AddComponent<Bullet2>();
-        pool.Add(bullet);
-        return bullet;
+        var projectile = bullet.AddComponent<Bullet2>();
+        pool.Add(projectile);
+        return projectile;
     }
 
     // Bullets start at the top of the bottle (works wherever the doogh is placed)
     float MuzzleY()
     {
-        var r = GetComponent<Renderer>();
-        if (r == null) r = GetComponentInChildren<Renderer>();
-        return r != null ? r.bounds.max.y - 0.1f : 0.3f;
+        return bottleRenderer != null ? bottleRenderer.bounds.max.y - 0.1f : 0.3f;
     }
 
     void Update()
@@ -102,7 +93,6 @@ public class Shooter : MonoBehaviour
             }
             FirePlayerShot(Vector2.up, seed);
             Sfx.Play("shoot", 0.35f, 0.08f);
-            //bullet.AddComponent<Rigidbody2D>();
         }
     }
 

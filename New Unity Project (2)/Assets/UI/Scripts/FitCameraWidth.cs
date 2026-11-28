@@ -8,17 +8,27 @@ using UnityEngine;
 public class FitCameraWidth : MonoBehaviour
 {
     public float designAspect = 9f / 16f;
+    Camera cam;
+    float baseSize, baseY, lastAspect;
 
     void Awake()
     {
-        var cam = GetComponent<Camera>();
-        if (!cam.orthographic) return;
-        float baseSize = cam.orthographicSize;
-        float aspect = (float)Screen.width / Screen.height;
-        if (aspect >= designAspect) return;
-        float newSize = baseSize * designAspect / aspect;
+        cam = GetComponent<Camera>();
+        baseSize = cam.orthographicSize;
+        baseY = transform.position.y;
+        Fit();
+    }
+
+    void LateUpdate() { Fit(); }
+
+    void Fit()
+    {
+        float aspect = cam.aspect;
+        if (!cam.orthographic || aspect <= 0f || Mathf.Approximately(aspect, lastAspect)) return;
+        lastAspect = aspect;
+        float newSize = baseSize * Mathf.Max(1f, designAspect / aspect);
         Vector3 p = transform.position;
-        p.y += newSize - baseSize;   // keep the bottom edge in the same place
+        p.y = baseY + newSize - baseSize;
         transform.position = p;
         cam.orthographicSize = newSize;
     }

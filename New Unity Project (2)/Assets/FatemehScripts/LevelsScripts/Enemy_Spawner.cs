@@ -21,10 +21,7 @@ public class Enemy_Spawner : MonoBehaviour
 
     private void Start()
     {
-        if (DooghSkins.Current == "Herbs")
-        {
-            ghostChance = Mathf.Clamp01(ghostChance * 2f);
-        }
+        ghostChance = Mathf.Clamp01(ghostChance * DooghSkins.DropMultiplier("Herbs"));
         foreach (GameObject p in enemyPrefabs)
         {
             if (p == null) continue;

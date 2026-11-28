@@ -11,6 +11,8 @@ public sealed class SkinAbility : MonoBehaviour
     SpriteRenderer player, helper;
     AudioSource music;
     bool musicPaused;
+    bool musicStarted;
+    float nextMilkBurst;
 
     void Awake()
     {
@@ -19,7 +21,8 @@ public sealed class SkinAbility : MonoBehaviour
         shooter = GetComponent<Shooter>();
         if (skin == "Water" || skin == "Juice" || skin == "Ayran")
             projectileArt = Resources.Load<Sprite>("SkinAbilities/" + skin);
-        music = gameObject.AddComponent<AudioSource>();
+        // The player is deactivated while the revive offer is open.
+        music = new GameObject("Round Music").AddComponent<AudioSource>();
         music.playOnAwake = false;
         music.loop = true;
         string track = skin == "Persian" ? "SkinAbilities/Traditional" : "Music/SugarHop";
@@ -32,8 +35,11 @@ public sealed class SkinAbility : MonoBehaviour
         {
             SetMusicGain(OptionsMenu.MusicGain);
             OptionsMenu.MusicVolumeChanged += SetMusicGain;
-            music.Play();
-            musicPaused = false;
+            if (!musicStarted)
+            {
+                music.Play();
+                musicStarted = true;
+            }
             SyncMusic();
         }
         if (skin == "Ayran")
@@ -45,6 +51,11 @@ public sealed class SkinAbility : MonoBehaviour
     void Update()
     {
         if (music != null) SyncMusic();
+        if (helper != null && helper.gameObject.activeSelf && Time.timeScale > 0f && Time.time >= nextMilkBurst)
+        {
+            FireMilkBurst();
+            nextMilkBurst = Time.time + 0.15f;
+        }
     }
 
     void SyncMusic()
@@ -61,7 +72,11 @@ public sealed class SkinAbility : MonoBehaviour
     {
         StopAllCoroutines();
         OptionsMenu.MusicVolumeChanged -= SetMusicGain;
-        if (music != null) music.Stop();
+        if (music != null)
+        {
+            music.Pause();
+            musicPaused = true;
+        }
         if (helper != null) helper.gameObject.SetActive(false);
         foreach (var shot in shots)
             if (shot != null) shot.gameObject.SetActive(false);
@@ -69,6 +84,7 @@ public sealed class SkinAbility : MonoBehaviour
 
     void OnDestroy()
     {
+        if (music != null) Destroy(music.gameObject);
         if (helper != null) Destroy(helper.gameObject);
         foreach (var shot in shots)
             if (shot != null) Destroy(shot.gameObject);
@@ -143,15 +159,15 @@ public sealed class SkinAbility : MonoBehaviour
             helper.sortingOrder = player.sortingOrder + 1;
             helper.transform.localScale = player.transform.lossyScale * 0.55f;
         }
-        helper.gameObject.SetActive(true);
         float depth = cam.WorldToViewportPoint(player.bounds.center).z;
         Vector3 center = cam.ViewportToWorldPoint(new Vector3(0.5f, 0.5f, depth));
         Vector3 left = cam.ViewportToWorldPoint(new Vector3(-0.15f, 0.46f, depth));
         Vector3 right = cam.ViewportToWorldPoint(new Vector3(1.15f, 0.54f, depth));
+        helper.transform.position = left;
+        nextMilkBurst = Time.time;
+        helper.gameObject.SetActive(true);
         yield return Fly(left, center);
         const float patrolSeconds = 4.5f;
-        const int shotsPerVisit = 9;
-        int fired = 0;
         float started = Time.time;
         while (Time.time - started < patrolSeconds)
         {
@@ -161,16 +177,23 @@ public sealed class SkinAbility : MonoBehaviour
             // A sideways figure eight keeps the helper moving even at the turns.
             helper.transform.position = cam.ViewportToWorldPoint(new Vector3(
                 0.5f + 0.33f * sway, 0.5f + 0.17f * Mathf.Sin(2f * phase), depth));
-            if (Time.timeScale > 0f && fired < shotsPerVisit && progress >= fired / (float)shotsPerVisit)
-            {
-                Vector3 mouth = helper.bounds.center + Vector3.up * helper.bounds.extents.y;
-                shooter.ShootStandard(mouth, new Vector2(0.25f * sway, 1f));
-                fired++;
-            }
             yield return null;
         }
         yield return Fly(helper.transform.position, right);
         helper.gameObject.SetActive(false);
+    }
+
+    void FireMilkBurst()
+    {
+        Bounds bounds = helper.bounds;
+        const int directions = 8;
+        for (int i = 0; i < directions; i++)
+        {
+            float angle = i * (2f * Mathf.PI / directions);
+            Vector2 direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            Vector3 offset = new Vector3(direction.x * bounds.extents.x, direction.y * bounds.extents.y);
+            shooter.ShootStandard(bounds.center + offset, direction);
+        }
     }
 
     IEnumerator Fly(Vector3 from, Vector3 to)

@@ -1,12 +1,13 @@
 using UnityEngine;
 
 // Sugar keeps its arcade bounce, with enough clearance to rotate at the top of its arc.
+[DefaultExecutionOrder(100)]
 public class Enemy_Bounce : MonoBehaviour
 {
     const float MinShare = 0.45f;          // a bounce always reaches at least a bit under half of the play area
 
     Rigidbody2D rb;
-    Vector3 lastVelocity;
+    Vector2 stepVelocity;
     BoxCollider2D box;
 
     void Awake()
@@ -15,44 +16,46 @@ public class Enemy_Bounce : MonoBehaviour
         box = GetComponent<BoxCollider2D>();
     }
 
-    void Update()
+    void FixedUpdate()
     {
-        lastVelocity = rb.velocity;
+        stepVelocity = rb.velocity;
     }
 
     void OnTriggerEnter2D(Collider2D coll)
     {
         if (coll.CompareTag("LeftWall") || coll.CompareTag("RightWall") || coll.CompareTag("Ground"))
-            GetComponent<BoxCollider2D>().enabled = true;
+            box.enabled = true;
     }
 
     void OnCollisionEnter2D(Collision2D coll)
     {
         if (coll.gameObject.CompareTag("LeftWall") || coll.gameObject.CompareTag("RightWall"))
         {
-            GetComponent<BoxCollider2D>().enabled = false;
-            var speed = lastVelocity.magnitude;
-            var direction = Vector3.Reflect(lastVelocity.normalized, coll.contacts[0].normal);
-            rb.velocity = direction * Mathf.Max(speed, 0f);
+            box.enabled = false;
+            Vector2 normal = coll.GetContact(0).normal;
+            if (Vector2.Dot(stepVelocity, normal) < 0f)
+                stepVelocity = Vector2.Reflect(stepVelocity, normal);
+            rb.velocity = stepVelocity;
         }
         if (coll.gameObject.CompareTag("Ground"))
         {
-            GetComponent<BoxCollider2D>().enabled = false;
-            rb.velocity = new Vector2(lastVelocity.x, NextBounceSpeed());
+            box.enabled = false;
+            stepVelocity.y = NextBounceSpeed(stepVelocity.y);
+            rb.velocity = stepVelocity;
         }
     }
 
     // Upward speed for the next floor bounce (also used by StayInPlayfield as a backup)
     float lastBounceTime = -10f, lastBounceSpeed;
 
-    public float NextBounceSpeed()
+    public float NextBounceSpeed(float verticalSpeed)
     {
         // The same floor hit can be reported twice (the collision and the play-area guard):
         // count it only once
         if (Time.time - lastBounceTime < 0.25f) return lastBounceSpeed;
         lastBounceTime = Time.time;
 
-        float speed = Mathf.Abs(lastVelocity.y);           // how fast it came down
+        float speed = Mathf.Abs(verticalSpeed);
 
         float g = Mathf.Abs(Physics2D.gravity.y) * Mathf.Max(0.0001f, rb.gravityScale);
         float ph = PlayHeight();
