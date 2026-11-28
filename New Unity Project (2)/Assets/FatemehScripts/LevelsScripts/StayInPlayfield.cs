@@ -53,10 +53,13 @@ public class StayInPlayfield : MonoBehaviour
 
         if (me.min.y < minY)
         {
-            pos.y += minY - me.min.y;
-            // cans and sugar use the same shrinking bounce as a normal floor hit
+            float lift = minY - me.min.y;
+            pos.y += lift;
             var bounce = GetComponent<Enemy_Bounce>();
-            vel.y = (bounce != null && vel.y < 0f) ? bounce.NextBounceSpeed(vel.y) : Mathf.Abs(vel.y);
+            if (bounce != null && vel.y < 0f && bounce.TryFloorBounce(vel, minY, lift, out Vector2 velocity))
+                vel = velocity;
+            else
+                vel.y = Mathf.Abs(vel.y);
             moved = true;
         }
         if (useCeiling && playCamera != null && playCamera.orthographic)

@@ -8,6 +8,7 @@ public class Enemy : MonoBehaviour
 
     public float speed = 3f;
     private Rigidbody2D rb;
+    EnemyFloorBounce canFloorBounce;
     public GameObject NextModel;
     public float health = 2f;
 
@@ -24,7 +25,11 @@ public class Enemy : MonoBehaviour
 
         // Cans use solid contacts with the playfield. Sugar and ghosts use the arcade bounds.
         StayInPlayfield bounds = null;
-        if (!CompareTag("Enemy2") && !CompareTag("Enemy3"))
+        if (CompareTag("Enemy2") || CompareTag("Enemy3"))
+        {
+            canFloorBounce = new EnemyFloorBounce(rb);
+        }
+        else
         {
             bounds = GetComponent<StayInPlayfield>();
             if (bounds == null) bounds = gameObject.AddComponent<StayInPlayfield>();
@@ -82,24 +87,15 @@ public class Enemy : MonoBehaviour
     void BounceCanOffFloor(Collision2D contact)
     {
         if (!CompareTag("Enemy2") && !CompareTag("Enemy3")) return;
-        Camera cam = Camera.main;
-        if (cam == null) return;
-
-        for (int i = 0; i < contact.contactCount; i++)
+        if (contact.otherCollider is BoxCollider2D box)
         {
-            if (contact.GetContact(i).normal.y < 0.5f) continue;
-
-            float floor = contact.collider.bounds.max.y;
-            float height = cam.transform.position.y + cam.orthographicSize - floor;
-            // Allow space for the top corner even if the can rotates in flight.
-            BoxCollider2D box = (BoxCollider2D)contact.otherCollider;
-            float radius = 0.5f * Vector2.Scale(box.size, box.transform.lossyScale).magnitude;
-            float targetRise = Mathf.Max(0f, floor + height * 0.5f - rb.worldCenterOfMass.y - radius);
-            float gravity = Mathf.Abs(Physics2D.gravity.y * rb.gravityScale);
-            Vector2 velocity = rb.velocity;
-            velocity.y = Mathf.Sqrt(2f * gravity * targetRise);
-            rb.velocity = velocity;
-            return;
+            for (int i = 0; i < contact.contactCount; i++)
+            {
+                if (contact.GetContact(i).normal.y < 0.5f) continue;
+                if (canFloorBounce.TryGetVelocity(rb.velocity, box, contact.collider.bounds.max.y, 0f, out Vector2 velocity))
+                    rb.velocity = velocity;
+                return;
+            }
         }
     }
 
