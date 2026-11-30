@@ -11,9 +11,18 @@ public class Enemy : MonoBehaviour
     public GameObject NextModel;
     public float health = 2f;
 
+    // Set by EncounterDirector right after Instantiate, before Start runs: +1 right, -1 left, 0 random.
+    [System.NonSerialized] public int launchDirection;
+
+    // How many NextModel copies this enemy leaves when destroyed (mirrors NextLevel / NextLevel2).
+    internal int DeathSpawnCount
+    {
+        get { return CompareTag("Enemy1") ? 1 : (CompareTag("Enemy2") || CompareTag("Enemy3")) ? 2 : 0; }
+    }
+
      void Start()
     {
-        float turni = Random.Range(0, 2) * 2 - 1;
+        float turni = launchDirection != 0 ? Mathf.Sign(launchDirection) : Random.Range(0, 2) * 2 - 1;
         rb = GetComponent<Rigidbody2D>();
 
         // How many bullets each enemy takes: red can 4, black can 3, sugar cube 2

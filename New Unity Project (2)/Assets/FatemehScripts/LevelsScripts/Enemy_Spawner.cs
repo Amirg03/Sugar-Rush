@@ -19,8 +19,19 @@ public class Enemy_Spawner : MonoBehaviour
     readonly List<GameObject> cans = new List<GameObject>();
     readonly List<GameObject> ghosts = new List<GameObject>();
 
+    // Read by EncounterDirector, which reuses these prefab lists and ghost settings.
+    internal GameObject[] EnemyPrefabs { get { return enemyPrefabs; } }
+    internal float GhostChance { get { return ghostChance; } }
+    internal float GhostCooldown { get { return ghostCooldown; } }
+
     private void Start()
     {
+        // Only one spawn path runs per game: the encounter director or these spawners.
+        if (EncounterSettings.DirectorOwnsSpawning)
+        {
+            enabled = false;
+            return;
+        }
         ghostChance = Mathf.Clamp01(ghostChance * DooghSkins.DropMultiplier("Herbs"));
         foreach (GameObject p in enemyPrefabs)
         {
@@ -49,6 +60,7 @@ public class Enemy_Spawner : MonoBehaviour
             var prefab = Pick();
             Vector3 pos = SpawnPoint();
             PushAboveScreen(Instantiate(prefab, pos, Quaternion.identity));
+            EncounterTelemetry.Spawn(prefab, pos.x, 0, -1, "legacy");
         }
     }
 
@@ -79,7 +91,7 @@ public class Enemy_Spawner : MonoBehaviour
 
     // Spawn above the top edge of the screen, so cans never pop up inside the play area
     // (on tall phones the camera shows more at the top than the spawners were placed for).
-    static float ScreenTop()
+    internal static float ScreenTop()
     {
         Camera cam = Camera.main;
         if (cam == null || !cam.orthographic) return float.NegativeInfinity;
@@ -93,7 +105,7 @@ public class Enemy_Spawner : MonoBehaviour
         return p;
     }
 
-    static void PushAboveScreen(GameObject e)
+    internal static void PushAboveScreen(GameObject e)
     {
         float top = ScreenTop();
         if (float.IsNegativeInfinity(top)) return;
