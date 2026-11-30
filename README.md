@@ -8,6 +8,8 @@
 </p>
 <p align="center"><em>Actual in-game screenshots showing two backgrounds and playable skins.</em></p>
 
+[Game AI experiment](#game-ai-procedural-encounters) · Utility-based enemy formations and trajectory forecasting.
+
 ## How to play
 
 Slide left and right to line up shots and dodge enemies. Destroy soda cans and sugar cubes, then catch the coins they drop. A collision can end the run unless a shield is active. Every run starts fresh, while coins in your wallet carry over to future runs and unlock skins and backgrounds.
@@ -25,6 +27,19 @@ Slide left and right to line up shots and dodge enemies. Destroy soda cans and s
 | **Mint** | Slows enemies temporarily, giving you extra time to dodge. |
 | **CO₂** | Temporarily makes shots faster and sends them in three directions. |
 | **Ghost** | Grants a temporary shield against collisions. |
+
+## Game AI: Procedural encounters
+
+The [experimental Encounter Director branch](https://github.com/Amirg03/Sugar-Rush/tree/feat/encounter-director) changes how enemies enter the playfield. The same three enemies can arrive in a staggered staircase, a two-sided pincer, or a red-can escort with two sugar cubes. The director varies authored formations by mirroring them, shifting their anchor, or leaving a slot open.
+
+- **Utility-based selection.** The director scores eligible formations by how well they fit the current pacing phase, how recently they appeared, and how much room they leave to dodge.
+- **Split-aware threat budget.** A red can breaks into two black cans, and each black can breaks into two sugar cubes. The director counts a discounted share of those future enemies when budgeting a spawn.
+- **Kinematic escape-gap forecast.** The director projects bounces over five seconds and rejects a formation if it closes the last gap wide enough for the player in a time slice that previously had one. The approximation omits enemy-to-enemy collisions and player travel time.
+- **Repeatable comparisons.** Seeded selection and CSV logs support comparing formation repetition, spawn rate, and estimated gap availability against the original random spawners. Replay reproduces logged arrivals. Subsequent movement depends on Unity physics and player input.
+
+See [EncounterDirector.cs](https://github.com/Amirg03/Sugar-Rush/blob/feat/encounter-director/New%20Unity%20Project%20%282%29/Assets/AmirScripts/Encounters/EncounterDirector.cs), [EncounterLibrary.cs](https://github.com/Amirg03/Sugar-Rush/blob/feat/encounter-director/New%20Unity%20Project%20%282%29/Assets/AmirScripts/Encounters/EncounterLibrary.cs), and [ThreatForecast.cs](https://github.com/Amirg03/Sugar-Rush/blob/feat/encounter-director/New%20Unity%20Project%20%282%29/Assets/AmirScripts/Encounters/ThreatForecast.cs).
+
+To try it, open the experimental branch in Unity and use **Tools → Sugar Rush Encounters** to switch between the director and the legacy spawners. Settings apply when the next run loads. The director is enabled by default on that branch. Unity playtesting and an Android build are pending.
 
 ## Design and implementation
 
