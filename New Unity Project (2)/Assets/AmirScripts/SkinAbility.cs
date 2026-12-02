@@ -17,6 +17,7 @@ public sealed class SkinAbility : MonoBehaviour
     void Awake()
     {
         skin = DooghSkins.Current;
+        if (skin == "Tea") gameObject.AddComponent<TeaVisit>();
         player = GetComponent<SpriteRenderer>();
         shooter = GetComponent<Shooter>();
         if (skin == "Water" || skin == "Juice" || skin == "Milkshake" || skin == "Ayran")

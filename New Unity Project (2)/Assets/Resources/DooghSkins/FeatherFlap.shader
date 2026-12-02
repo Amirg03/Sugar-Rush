@@ -8,6 +8,7 @@ Shader "SugarRush/FeatherFlap"
         [HideInInspector] _Flip ("Flip", Vector) = (1,1,1,1)
         [PerRendererData] _AlphaTex ("External alpha", 2D) = "white" {}
         [PerRendererData] _EnableExternalAlpha ("Enable external alpha", Float) = 0
+        _TeaFill ("Tea fill", Float) = -1
         _Roots ("Wing roots (left, right)", Vector) = (.27,.73,0,0)
         _Band ("Feather area (bottom, top, right slope)", Vector) = (.08,.94,0,0)
     }
@@ -24,6 +25,7 @@ Shader "SugarRush/FeatherFlap"
             #pragma multi_compile _ ETC1_EXTERNAL_ALPHA
             #include "UnitySprites.cginc"
             float4 _Roots, _Band;
+            float _TeaFill;
 
             fixed4 Flap(v2f input) : SV_Target
             {
@@ -37,6 +39,16 @@ Shader "SugarRush/FeatherFlap"
                                * (1 - smoothstep(top - .085, top, uv.y));
                 uv.y -= .075 * sin(_Time.y * 7) * (left + right) * feathers;
                 fixed4 c = SampleSpriteTexture(uv) * input.color;
+                if (_TeaFill >= 0 && _TeaFill < 1)
+                {
+                    // Liquid and steam occupy the middle of the tea artwork. Keep the rim, wings and saucer.
+                    float empty = smoothstep(.161 + .578 * _TeaFill, .169 + .578 * _TeaFill, uv.y);
+                    float amber = smoothstep(.08,.28,(c.r-c.g)/max(c.r,.001)) * smoothstep(.004,.035,c.r);
+                    float glass = step(.33,uv.x) * step(uv.x,.67) * step(uv.y,.754) * empty * amber;
+                    c.rgb = lerp(c.rgb, fixed3(.79,.90,.95), glass);
+                    c.a *= 1 - .85 * glass;
+                    if (uv.y > .786 && abs(uv.x-.5) < .085) c.a = 0;
+                }
                 c.rgb *= c.a;
                 return c;
             }

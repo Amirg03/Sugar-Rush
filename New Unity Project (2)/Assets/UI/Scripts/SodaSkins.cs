@@ -5,13 +5,13 @@ public static class SodaSkins
 {
     public const string Classic = "Classic";
     const string EnabledPrefix = "EnabledSodaSkin.";
-    public static readonly string[] Ids = { Classic, "Sprat", "Fonta" };
-    public static readonly string[] Names = { "CLASSIC", "SPRAT", "FONTA" };
+    public static readonly string[] Ids = { Classic, "Sprat", "Fonta", "Winster" };
+    public static readonly string[] Names = { "CLASSIC", "SPRAT", "FONTA", "WINSTER" };
 
     static readonly CosmeticInventory Inventory = new CosmeticInventory(
         "SelectedSodaSkin", "OwnedSodaSkin.", Classic, new Dictionary<string, int>
         {
-            { Classic, 0 }, { "Sprat", 2000 }, { "Fonta", 2000 }
+            { Classic, 0 }, { "Sprat", 2000 }, { "Fonta", 2000 }, { "Winster", 2000 }
         });
 
     public static bool IsOwned(string id) => Inventory.IsOwned(id);

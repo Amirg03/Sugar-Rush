@@ -46,6 +46,11 @@ public class DooghSkinView : MonoBehaviour
         new(28,91), new(28,33), new(35,17)
     };
 
+    static readonly Vector2[] TeaOutline = {
+        new(33,25), new(38,22), new(62,22), new(66,25), new(61,42), new(60,54),
+        new(66,72), new(65,78), new(61,84), new(39,84), new(33,78), new(33,72), new(38,54), new(38,42)
+    };
+
     void Awake()
     {
         body = GetComponent<SpriteRenderer>();
@@ -69,7 +74,7 @@ public class DooghSkinView : MonoBehaviour
     void Apply()
     {
         string id = DooghSkins.Current;
-        bool compact = id == "Ayran" || id == "Milk" || id == "Juice" || id == "Milkshake" || id == "Persian";
+        bool compact = id == "Tea" || id == "Ayran" || id == "Milk" || id == "Juice" || id == "Milkshake" || id == "Persian";
         transform.localScale = compact ? originalScale * 0.85f : originalScale;
         bool classic = id == "Classic";
         body.sprite = classic ? originalBody : DooghSkins.Art(id);
@@ -77,6 +82,7 @@ public class DooghSkinView : MonoBehaviour
         left.enabled = right.enabled = classic;
         body.sharedMaterial = classic ? originalMaterial : flapMaterial;
         if (classic) return;
+        flapMaterial.SetFloat("_TeaFill", id == "Tea" ? 0f : -1f);
 
         // UV coordinates of the stationary body, including its widest outline.
         Vector4 roots = new Vector4(.27f, .74f, 0, 0);
@@ -88,6 +94,10 @@ public class DooghSkinView : MonoBehaviour
                 roots = new Vector4(.265f, .72f, 0, 0);
                 // Keep the copper handle fixed above the right wing.
                 band = new Vector4(.10f, .40f, .20f, 0);
+                break;
+            case "Tea":
+                roots = new Vector4(.33f, .67f, 0, 0);
+                band = new Vector4(.31f, .72f, 0, 0);
                 break;
             case "Milkshake": roots = new Vector4(.32f, .66f, 0, 0); break;
             case "Water":
@@ -103,7 +113,7 @@ public class DooghSkinView : MonoBehaviour
         Vector2[] outline = id switch
         {
             "Classic" => ClassicOutline, "Persian" => PersianOutline, "Ayran" => AyranOutline,
-            "Water" => WaterOutline, "Juice" => JuiceOutline, "Milk" => MilkOutline, "Milkshake" => MilkshakeOutline,
+            "Tea" => TeaOutline, "Water" => WaterOutline, "Juice" => JuiceOutline, "Milk" => MilkOutline, "Milkshake" => MilkshakeOutline,
             _ => BottleOutline
         };
         var points = new Vector2[outline.Length];

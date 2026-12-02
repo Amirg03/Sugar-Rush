@@ -17,6 +17,7 @@ public partial class SkinPicker : MonoBehaviour
         { "Ayran", "Foam spills from both sides of the cup and hits enemies below." },
         { "Water", "Sometimes fires a stream of water shots that rain back down." },
         { "Juice", "Each shot has a 20% chance to fire a seed that breaks any can or cube in one hit." },
+        { "Tea", "Tea refills every 30s. Listen for the chime, then tap the full glass. Uncle sweeps across and eats every soda can on screen!" },
         { "Milkshake", "Each volley has a 20% chance to fire cherries. A cherry bursts on impact, breaking nearby cans and sugar cubes." },
         { "Milk", "A little milk carton flies a figure eight and keeps firing in all 8 directions until it leaves." }
     };
@@ -147,7 +148,8 @@ public partial class SkinPicker : MonoBehaviour
             string id = Ids[i];
             float x = (i % 3 - 1) * 275;
             int row = i / 3;
-            float y = scrollCards ? -144 - row * 290 : IsSoda ? 210 : 280 - row * 290;
+            if (IsSoda && row == 1 && Ids.Length == 4) x = 0;
+            float y = scrollCards ? -144 - row * 290 : 210 - row * 290;
             var card = Rect(id, cardList, x, y, 253, 263);
             if (scrollCards)
             {
@@ -186,7 +188,7 @@ public partial class SkinPicker : MonoBehaviour
         }
         if (browsingCollection) AddPhotoCard(cardList, Ids.Length);
         if (IsSoda)
-            Text(grid, "TAP AN OWNED CAN TO TURN IT ON OR OFF", 0, -30, 820, 78, 40, Ink);
+            Text(grid, "TAP AN OWNED CAN TO TURN IT ON OR OFF", 0, -315, 820, 78, 40, Ink);
         purchaseMessage = Text(grid, "", 0, -476, 810, 50, 36, Ink);
         MenuButton(grid, "Back Button", "BACK", 0, -575, 350, 91, 54, () => Close());
         if (IsDoogh) BuildGuide();

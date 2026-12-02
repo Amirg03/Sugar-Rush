@@ -6,7 +6,7 @@ using UnityEngine.UI;
 public sealed class PowerUpPurchase : MonoBehaviour
 {
     const int Price = 500;
-    const float OfferCooldown = 20f;
+    const float OfferCooldown = 10f;
     const float ScanInterval = 0.4f;
     const float VisibleSeconds = 8f;
 
@@ -19,7 +19,9 @@ public sealed class PowerUpPurchase : MonoBehaviour
     Button button;
     TMP_Text nameLabel;
     Sprite shieldIcon;
-    const float DangerThreshold = 1.65f;
+    const float DangerThreshold = 1.1f;
+    const int CrowdedCanCount = 3;
+    const float DirectThreat = 0.65f;
     const float Horizon = 2f;
     Power offeredPower;
     readonly List<Observation> observations = new List<Observation>();
@@ -97,6 +99,7 @@ public sealed class PowerUpPurchase : MonoBehaviour
                 nameLabel.text = Names[(int)offeredPower];
                 expires = now + VisibleSeconds;
                 nextOffer = now + OfferCooldown;
+                Sfx.Play("offer_ready", 0.36f, 0f);
             }
         }
 
@@ -132,6 +135,7 @@ public sealed class PowerUpPurchase : MonoBehaviour
         previousCenter = center;
         previousScanTime = now;
         Vector3 playerViewport = playCamera.WorldToViewportPoint(center);
+        int visibleCans = 0;
         float total = 0f;
         float strongestApproach = 0f;
         float weightedHealth = 0f;
@@ -143,6 +147,7 @@ public sealed class PowerUpPurchase : MonoBehaviour
             Bounds bounds = collider.bounds;
             Vector3 viewport = playCamera.WorldToViewportPoint(bounds.center);
             if (viewport.z <= 0 || viewport.x < 0 || viewport.x > 1 || viewport.y < 0 || viewport.y > 1) continue;
+            if (enemy.CompareTag("Enemy2") || enemy.CompareTag("Enemy3")) visibleCans++;
             Vector2 gravity = Physics2D.gravity * body.gravityScale;
             float stationaryRisk = CollisionRisk(target, bounds, body.velocity, gravity);
             float movingRisk = CollisionRisk(target, bounds, body.velocity - playerVelocity, gravity);
@@ -160,10 +165,10 @@ public sealed class PowerUpPurchase : MonoBehaviour
             if (vulnerable)
                 observations.Add(new Observation { enemy = enemy, features = features, deadline = now + Horizon });
         }
-        if (total <= DangerThreshold) return false;
-        if (vulnerable && strongestApproach >= 0.65f) return true;
+        if (total < DangerThreshold && visibleCans < CrowdedCanCount && strongestApproach < DirectThreat) return false;
+        if (vulnerable && strongestApproach >= DirectThreat) return true;
         bool gasReady = Available(Power.Gas);
-        if (gasReady && weightedHealth / total >= 2.8f) power = Power.Gas;
+        if (gasReady && weightedHealth >= 2.8f * total) power = Power.Gas;
         else if (Available(Power.Mint)) power = Power.Mint;
         else if (gasReady) power = Power.Gas;
         else return vulnerable;
