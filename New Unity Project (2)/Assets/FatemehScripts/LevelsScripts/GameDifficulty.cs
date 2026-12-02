@@ -10,7 +10,7 @@ public static class GameDifficulty
 
     //                                 Easy   Medium  Hard   Tahma
     static readonly float[] speed      = { 0.75f, 1.0f,  1.35f, 1.8f }; // how fast the cans move
-    static readonly float[] spawnDelay = { 1.6f,  1.0f,  0.8f,  0.6f }; // x time between new cans (smaller = more cans)
+    static readonly float[] spawnDelay = { 1.76f, 1.1f,  0.88f, 0.66f }; // x time between new cans (smaller = more cans)
 
     public static Level Current
     {
@@ -30,7 +30,7 @@ public static class GameDifficulty
 
     //                                  (after Tahma)
     const float TahmaMaxSpeed = 2.1f;
-    const float TahmaMinDelay = 0.5f;
+    const float TahmaMinDelay = 0.55f;
 
     // 0 at the start of a game -> 1 after RampSeconds
     public static float Progress { get { return Mathf.Clamp01(Time.timeSinceLevelLoad / RampSeconds); } }

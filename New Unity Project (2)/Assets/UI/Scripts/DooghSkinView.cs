@@ -36,6 +36,11 @@ public class DooghSkinView : MonoBehaviour
         new(40,23), new(60,23), new(60,34), new(64,40), new(70,47), new(70,90),
         new(66,95), new(33,95), new(29,90), new(29,49), new(33,42), new(41,34)
     };
+    static readonly Vector2[] MilkshakeOutline = {
+        new(44,12), new(49,9), new(55,13), new(61,8), new(64,10), new(61,26),
+        new(66,33), new(65,40), new(60,66), new(54,86), new(59,94), new(58,98),
+        new(39,98), new(38,94), new(44,86), new(37,65), new(32,35), new(35,27)
+    };
     static readonly Vector2[] MilkOutline = {
         new(35,9), new(64,9), new(69,31), new(69,84), new(60,91),
         new(28,91), new(28,33), new(35,17)
@@ -64,7 +69,7 @@ public class DooghSkinView : MonoBehaviour
     void Apply()
     {
         string id = DooghSkins.Current;
-        bool compact = id == "Ayran" || id == "Milk" || id == "Juice" || id == "Persian";
+        bool compact = id == "Ayran" || id == "Milk" || id == "Juice" || id == "Milkshake" || id == "Persian";
         transform.localScale = compact ? originalScale * 0.85f : originalScale;
         bool classic = id == "Classic";
         body.sprite = classic ? originalBody : DooghSkins.Art(id);
@@ -84,6 +89,7 @@ public class DooghSkinView : MonoBehaviour
                 // Keep the copper handle fixed above the right wing.
                 band = new Vector4(.10f, .40f, .20f, 0);
                 break;
+            case "Milkshake": roots = new Vector4(.32f, .66f, 0, 0); break;
             case "Water":
             case "Juice":
             case "Milk": roots = new Vector4(.24f, .76f, 0, 0); break;
@@ -97,7 +103,7 @@ public class DooghSkinView : MonoBehaviour
         Vector2[] outline = id switch
         {
             "Classic" => ClassicOutline, "Persian" => PersianOutline, "Ayran" => AyranOutline,
-            "Water" => WaterOutline, "Juice" => JuiceOutline, "Milk" => MilkOutline,
+            "Water" => WaterOutline, "Juice" => JuiceOutline, "Milk" => MilkOutline, "Milkshake" => MilkshakeOutline,
             _ => BottleOutline
         };
         var points = new Vector2[outline.Length];

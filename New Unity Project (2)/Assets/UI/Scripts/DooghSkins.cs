@@ -3,15 +3,15 @@ using System.Collections.Generic;
 
 public static class DooghSkins
 {
-    public static readonly string[] Ids = { "Classic", "Mint", "Gas", "Herbs", "Persian", "Ayran", "Water", "Juice", "Milk" };
-    public static readonly string[] Names = { "CLASSIC", "MINT", "SPARKLING", "PENNYROYAL & HERBS", "TRADITIONAL", "AYRAN", "WATER", "ORANGE JUICE", "MILK" };
+    public static readonly string[] Ids = { "Classic", "Mint", "Gas", "Herbs", "Persian", "Ayran", "Water", "Juice", "Milk", "Milkshake" };
+    public static readonly string[] Names = { "CLASSIC", "MINT", "SPARKLING", "PENNYROYAL & HERBS", "TRADITIONAL", "AYRAN", "WATER", "ORANGE JUICE", "MILK", "VANILLA SHAKE" };
     const string Key = "SelectedDooghSkin";
     const string OwnedPrefix = "OwnedDooghSkin.";
     static readonly Dictionary<string, int> Prices = new Dictionary<string, int>
     {
         { "Classic", 0 }, { "Mint", 100 }, { "Gas", 100 }, { "Herbs", 100 },
         { "Persian", 1500 }, { "Ayran", 2000 }, { "Water", 1000 },
-        { "Juice", 1000 }, { "Milk", 1500 }
+        { "Juice", 1000 }, { "Milk", 1500 }, { "Milkshake", 1500 }
     };
     public static readonly CosmeticInventory Inventory = new CosmeticInventory(Key, OwnedPrefix, "Classic", Prices);
     public static float DropMultiplier(string specialistSkin)

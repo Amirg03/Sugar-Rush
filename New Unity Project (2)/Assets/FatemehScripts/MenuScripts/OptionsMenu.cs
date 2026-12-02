@@ -41,30 +41,23 @@ public class OptionsMenu : MonoBehaviour
     void Start()
     {
         if (gameObject.scene.name != "Menu") return;
-        var template = transform.Find("ChangMode Button") ?? transform.Find("Back Button");
-        if (template == null) return;
-        var sample = template.GetComponent<Button>();
-        var font = sample.GetComponentInChildren<TMP_Text>(true).font;
-        var picker = gameObject.AddComponent<SkinPicker>();
-        var backgrounds = gameObject.AddComponent<SkinPicker>();
-        Position((RectTransform)template, -113f);
-        Position((RectTransform)transform.Find("Back Button"), -651f);
-        AddButton(sample, "Background Button", "BACKGROUND", -381f, () => backgrounds.Open(font, true));
-        AddButton(sample, "Skin Button", "SKIN", -247f, () => picker.Open(font));
+        var replay = transform.Find("ChangMode Button").GetComponent<Button>();
         var tutorial = transform.parent.GetComponentInChildren<TutorialView>(true);
-        if (tutorial != null)
-            AddButton(sample, "Replay Tour Button", "REPLAY TOUR", -515f, () => tutorial.Replay(gameObject));
-    }
-
-    void AddButton(Button sample, string buttonName, string caption, float y, UnityEngine.Events.UnityAction action)
-    {
-        var button = Instantiate(sample, transform);
-        button.name = buttonName;
-        button.onClick = new Button.ButtonClickedEvent();
-        button.onClick.AddListener(action);
-        var rect = (RectTransform)button.transform;
-        rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, y);
-        button.GetComponentInChildren<TMP_Text>(true).text = caption;
+        replay.name = "Replay Tour Button";
+        replay.GetComponentInChildren<TMP_Text>(true).text = "REPLAY TOUR";
+        replay.onClick = new Button.ButtonClickedEvent();
+        replay.onClick.AddListener(() => tutorial.Replay(gameObject));
+        replay.gameObject.SetActive(tutorial != null);
+        Position((RectTransform)replay.transform, -170f);
+        var popup = transform.parent.GetComponentInChildren<NamePopup>(true);
+        var rename = Instantiate(replay, transform);
+        rename.name = "Change Name Button";
+        rename.GetComponentInChildren<TMP_Text>(true).text = "CHANGE NAME";
+        rename.onClick = new Button.ButtonClickedEvent();
+        rename.onClick.AddListener(popup.ShowSettings);
+        rename.gameObject.SetActive(true);
+        Position((RectTransform)rename.transform, -335f);
+        Position((RectTransform)transform.Find("Back Button"), -600f);
     }
 
     void OnEnable()

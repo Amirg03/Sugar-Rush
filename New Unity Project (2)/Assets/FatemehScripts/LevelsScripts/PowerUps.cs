@@ -38,7 +38,10 @@ public static class PowerUps
         {
             mintEnd = gasEnd = -1f;                     // a new game starts without prizes
             if (scene.buildIndex == 1)                   // the game scene
+            {
                 new GameObject("PowerUp Spawner").AddComponent<PowerUpSpawner>();
+                new GameObject("Power-up Purchases").AddComponent<PowerUpPurchase>();
+            }
         };
     }
 }

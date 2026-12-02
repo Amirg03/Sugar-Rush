@@ -6,8 +6,10 @@ using UnityEngine;
 public class Enemy : MonoBehaviour
 {
 
+    public static event System.Action<Enemy, Collider2D> PlayerHit;
     public float speed = 3f;
     private Rigidbody2D rb;
+    EnemyFloorBounce canFloorBounce;
     public GameObject NextModel;
     public float health = 2f;
 
@@ -24,7 +26,11 @@ public class Enemy : MonoBehaviour
 
         // Cans use solid contacts with the playfield. Sugar and ghosts use the arcade bounds.
         StayInPlayfield bounds = null;
-        if (!CompareTag("Enemy2") && !CompareTag("Enemy3"))
+        if (CompareTag("Enemy2") || CompareTag("Enemy3"))
+        {
+            canFloorBounce = new EnemyFloorBounce(rb);
+        }
+        else
         {
             bounds = GetComponent<StayInPlayfield>();
             if (bounds == null) bounds = gameObject.AddComponent<StayInPlayfield>();
@@ -82,24 +88,15 @@ public class Enemy : MonoBehaviour
     void BounceCanOffFloor(Collision2D contact)
     {
         if (!CompareTag("Enemy2") && !CompareTag("Enemy3")) return;
-        Camera cam = Camera.main;
-        if (cam == null) return;
-
-        for (int i = 0; i < contact.contactCount; i++)
+        if (contact.otherCollider is BoxCollider2D box)
         {
-            if (contact.GetContact(i).normal.y < 0.5f) continue;
-
-            float floor = contact.collider.bounds.max.y;
-            float height = cam.transform.position.y + cam.orthographicSize - floor;
-            // Allow space for the top corner even if the can rotates in flight.
-            BoxCollider2D box = (BoxCollider2D)contact.otherCollider;
-            float radius = 0.5f * Vector2.Scale(box.size, box.transform.lossyScale).magnitude;
-            float targetRise = Mathf.Max(0f, floor + height * 0.5f - rb.worldCenterOfMass.y - radius);
-            float gravity = Mathf.Abs(Physics2D.gravity.y * rb.gravityScale);
-            Vector2 velocity = rb.velocity;
-            velocity.y = Mathf.Sqrt(2f * gravity * targetRise);
-            rb.velocity = velocity;
-            return;
+            for (int i = 0; i < contact.contactCount; i++)
+            {
+                if (contact.GetContact(i).normal.y < 0.5f) continue;
+                if (canFloorBounce.TryGetVelocity(rb.velocity, box, contact.collider.bounds.max.y, 0f, out Vector2 velocity))
+                    rb.velocity = velocity;
+                return;
+            }
         }
     }
 
@@ -168,7 +165,10 @@ public class Enemy : MonoBehaviour
             other.transform.parent.TryGetComponent<DooghSkinView>(out var player) && other == player.BodyHitbox)
         {
             if (!player.TryGetComponent<PlayerShield>(out var shield) || !shield.IsActive)
+            {
+                PlayerHit?.Invoke(this, other);
                 player.gameObject.SetActive(false);
+            }
             return;
         }
 
@@ -194,38 +194,66 @@ public class Enemy : MonoBehaviour
         {
             // Ignore subsequent contact callbacks for an already recycled bullet.
             if (!other.gameObject.activeSelf) return;
-            bool seedHit = other.TryGetComponent<SkinProjectile>(out var projectile) && projectile.IsOrangeSeed;
-            health = seedHit ? 0f : health - 1f;
+            other.TryGetComponent<SkinProjectile>(out var projectile);
+            Vector3 impact = other.transform.position;
             Bullet2.Recycle(other.gameObject);
-            if (health > 0f)
+            if (projectile != null && projectile.IsCherry)
             {
-                // still alive: show how damaged it is, shake, flash and a little spark where it was hit
-                ShowDamage(other.transform.position);
+                BurstCherry(impact);
                 return;
             }
-            if (health <= 0f)
+            if (health <= 1f || (projectile != null && projectile.IsOrangeSeed)) Pop();
+            else
             {
-                // red can: deep boom, black can: normal pop, sugar cube: thin tink
-                if (gameObject.CompareTag("Enemy3")) Sfx.Play("can_big", 1f);
-                else if (gameObject.CompareTag("Enemy2")) Sfx.Play("can_small", 0.9f);
-                else Sfx.Play("sugar", 0.8f);
-                Destroy(gameObject);
-                if (gameObject.CompareTag("Enemy1"))
-                {
-                    NextLevel();
-                }
-                if (gameObject.CompareTag("Enemy2") || gameObject.CompareTag("Enemy3"))
-                {
-                    NextLevel2();
-                }
+                health -= 1f;
+                ShowDamage(impact);
             }
         }
+    }
+
+    void BurstCherry(Vector3 impact)
+    {
+        const float radius = 1.8f;
+        // Snapshot before splitting: this blast only affects enemies already on screen.
+        var nearby = Physics2D.OverlapCircleAll(impact, radius);
+        HitSpark.At(impact, GetComponent<SpriteRenderer>(), radius * 2f);
+        Pop();
+        foreach (var collider in nearby)
+        {
+            var enemy = collider.GetComponentInParent<Enemy>();
+            if (enemy != null && !enemy.CompareTag("ghost") && enemy.health > 0f)
+                enemy.Pop();
+        }
+    }
+
+    void Pop()
+    {
+        if (health <= 0f) return;
+        health = 0f;
+        if (CompareTag("Enemy3")) Sfx.Play("can_big", 1f);
+        else if (CompareTag("Enemy2")) Sfx.Play("can_small", 0.9f);
+        else Sfx.Play("sugar", 0.8f);
+        Destroy(gameObject);
+        string nextSkin = sodaSkin != null && CompareTag("Enemy3") ? SodaSkins.ZeroVariant(sodaSkin) : null;
+        SpawnNext(nextSkin);
+        if (!CompareTag("Enemy1")) SpawnNext(nextSkin);
     }
 
     // ---- damage look: 3 stages for the cans (dented, squeezed + cracked, crushed + leaking)
     float maxHealth = 1f;
     SpriteRenderer body;
     Color bodyColor = Color.white;
+
+    string sodaSkin;
+
+    public void ApplySodaSkin(string id)
+    {
+        var art = SodaSkins.Art(id);
+        if (art == null || !TryGetComponent(out body)) return;
+        sodaSkin = id;
+        bodyColor = body.color;
+        body.sprite = art;
+    }
 
     void ShowDamage(Vector3 hitPoint)
     {
@@ -237,14 +265,16 @@ public class Enemy : MonoBehaviour
         if (body != null)
         {
             string file;
+            Sprite art = null;
             if (kind == "Sugar") file = "Sugar1";   // the sugar cube just looks sad after its first hit
             else
             {
                 float lost = (maxHealth - health) / maxHealth;            // 0..1
                 int stage = Mathf.Clamp(Mathf.CeilToInt(lost * 3f), 1, 3); // red 4 hits: 1,2,3   black 3 hits: 1,2
                 file = kind + stage;
+                if (sodaSkin != null) art = SodaSkins.Art(sodaSkin, stage);
             }
-            Sprite s = Resources.Load<Sprite>("Damage/" + file);
+            Sprite s = art ?? Resources.Load<Sprite>("Damage/" + file);
             if (s != null) body.sprite = s;
         }
         StopCoroutine("HitShake");
@@ -270,20 +300,12 @@ public class Enemy : MonoBehaviour
         if (body != null) body.color = bodyColor;
     }
 
-     void NextLevel()
+    void SpawnNext(string skin)
     {
-        Vector3 position = transform.position;
-        GameObject coin = Instantiate(NextModel, position, Quaternion.identity);
-        coin.SetActive(true);
-    }
-    void NextLevel2()
-    {
-
-        Vector3 position = transform.position;
-        GameObject coin = Instantiate(NextModel, position, Quaternion.identity);
-        GameObject coin1 = Instantiate(NextModel, position, Quaternion.identity);
-        coin.SetActive(true);
-        coin1.SetActive(true);
+        GameObject next = Instantiate(NextModel, transform.position, Quaternion.identity);
+        if (skin != null && next.TryGetComponent<Enemy>(out var can))
+            can.ApplySodaSkin(skin);
+        next.SetActive(true);
     }
 }
 

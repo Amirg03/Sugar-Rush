@@ -3,7 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class SkinPicker : MonoBehaviour
+public partial class SkinPicker : MonoBehaviour
 {
     static readonly Color Ink = new Color32(22, 23, 32, 255);
     static readonly Color Yellow = new Color32(255, 211, 0, 255);
@@ -17,6 +17,7 @@ public class SkinPicker : MonoBehaviour
         { "Ayran", "Foam spills from both sides of the cup and hits enemies below." },
         { "Water", "Sometimes fires a stream of water shots that rain back down." },
         { "Juice", "Each shot has a 20% chance to fire a seed that breaks any can or cube in one hit." },
+        { "Milkshake", "Each volley has a 20% chance to fire cherries. A cherry bursts on impact, breaking nearby cans and sugar cubes." },
         { "Milk", "A little milk carton flies a figure eight and keeps firing in all 8 directions until it leaves." }
     };
     readonly List<GameObject> hidden = new List<GameObject>();
@@ -34,16 +35,29 @@ public class SkinPicker : MonoBehaviour
     TMP_FontAsset font;
     Sprite buttonSprite;
 
-    bool backgrounds;
-    string[] Ids => backgrounds ? DooghBackgrounds.Ids : DooghSkins.Ids;
-    string[] Names => backgrounds ? DooghBackgrounds.Names : DooghSkins.Names;
-    CosmeticInventory Inventory => backgrounds ? DooghBackgrounds.Inventory : DooghSkins.Inventory;
-    Sprite Preview(string id) => backgrounds ? DooghBackgrounds.Preview(id) : DooghSkins.Art(id);
+    public enum Collection { Doogh, Soda, Backgrounds, Categories, Shop }
 
-    public void Open(TMP_FontAsset menuFont, bool showBackgrounds = false)
+    readonly HashSet<string> selectedSodas = new HashSet<string>();
+    Collection collection;
+    bool IsSoda => collection == Collection.Soda;
+    bool IsDoogh => collection == Collection.Doogh;
+    string[] Ids => IsDoogh ? DooghSkins.Ids : IsSoda ? SodaSkins.Ids : DooghBackgrounds.Ids;
+    string[] Names => IsDoogh ? DooghSkins.Names : IsSoda ? SodaSkins.Names : DooghBackgrounds.Names;
+    CosmeticInventory Inventory => IsDoogh ? DooghSkins.Inventory : DooghBackgrounds.Inventory;
+    bool IsOwned(string id) => IsSoda ? SodaSkins.IsOwned(id) : Inventory.IsOwned(id);
+    int Price(string id) => IsSoda ? SodaSkins.Price(id) : Inventory.Price(id);
+
+    Sprite Preview(string id) => IsDoogh ? DooghSkins.Art(id) : IsSoda ? SodaSkins.Art(id) : DooghBackgrounds.Preview(id);
+
+    public void Open(TMP_FontAsset menuFont, Collection show = Collection.Doogh)
     {
-        backgrounds = showBackgrounds;
+        collection = show;
         font = menuFont;
+        if (IsSoda)
+        {
+            selectedSodas.Clear();
+            selectedSodas.UnionWith(SodaSkins.EnabledSkins());
+        }
         if (page == null) Build();
         hidden.Clear();
         foreach (Transform child in transform)
@@ -55,15 +69,25 @@ public class SkinPicker : MonoBehaviour
         page.gameObject.SetActive(true);
         grid.gameObject.SetActive(true);
         if (guide != null) guide.gameObject.SetActive(false);
-        purchaseMessage.text = "";
-        Refresh();
+        if (purchaseMessage != null) purchaseMessage.text = "";
+        if (purchaseMessage != null) Refresh();
     }
 
     public bool Close()
     {
         if (page == null || !page.gameObject.activeSelf) return false;
+        if (IsSoda && isActiveAndEnabled)
+        {
+            if (selectedSodas.Count == 0)
+            {
+                purchaseMessage.text = "SELECT AT LEAST ONE SODA SKIN";
+                return true;
+            }
+            SodaSkins.SaveEnabled(selectedSodas);
+        }
+        CancelPhoto();
         pendingSkin = null;
-        confirmation.gameObject.SetActive(false);
+        if (confirmation != null) confirmation.gameObject.SetActive(false);
         page.gameObject.SetActive(false);
         foreach (var item in hidden) if (item != null) item.SetActive(true);
         hidden.Clear();
@@ -85,21 +109,51 @@ public class SkinPicker : MonoBehaviour
 
     void Build()
     {
-        buttonSprite = transform.Find("Back Button").GetComponent<Image>().sprite;
-        page = Rect(backgrounds ? "Background Picker" : "Skin Picker", transform, 0, 0, 0, 0);
+        buttonSprite = transform.Find("Shop Button").GetComponent<Image>().sprite;
+        page = Rect(collection + " Picker", transform, 0, 0, 0, 0);
         page.anchorMin = Vector2.zero;
         page.anchorMax = Vector2.one;
         page.offsetMin = page.offsetMax = Vector2.zero;
-        page.gameObject.AddComponent<Image>().color = Ink;
+        page.gameObject.AddComponent<Image>().color = Color.clear;
         grid = Rect("Skin Selection", page, 0, 0, 0, 0);
-        Text(grid, backgrounds ? "BACKGROUND" : "SKIN", 0, 525, backgrounds ? 800 : 360, 120, 96, Yellow);
-        wallet = Text(grid, "Wallet", 0, 451, 650, 54, 43, Color.white);
-        if (!backgrounds) MenuButton(grid, "Guide Button", "GUIDE", 315, 525, 172, 80, 44, () => ShowGuide(true));
+        if (collection == Collection.Categories || collection == Collection.Shop)
+        {
+            bool shop = collection == Collection.Shop;
+            if (shop)
+            {
+                Heading(grid, "SHOP", 600, 820, 200, 160);
+                AddCategory("SKINS", 195, Collection.Categories);
+                AddCategory("BACKGROUNDS", 18, Collection.Backgrounds);
+            }
+            else
+            {
+                Heading(grid, "SKINS", 600, 820, 200, 160);
+                AddIconCard("Doogh", -166, Collection.Doogh);
+                AddIconCard("Soda", 166, Collection.Soda);
+            }
+            MenuButton(grid, "Back Button", "BACK", 0, -575, 350, 91, 54, () => Close());
+            return;
+        }
+
+        string title = IsDoogh ? "DOOGH SKINS" : IsSoda ? "SODA SKINS" : "BACKGROUND";
+        Heading(grid, title, 558, IsDoogh ? 440 : 800, 140, IsDoogh ? 84 : 114);
+        wallet = Text(grid, "Wallet", 0, 451, 650, 54, 43, Ink);
+        if (IsDoogh) MenuButton(grid, "Guide Button", "GUIDE", 315, 525, 172, 80, 44, () => ShowGuide(true));
+        bool scrollCards = IsDoogh || browsingCollection;
+        var cardList = scrollCards ? BuildScrollableCards() : grid;
         var chainSprite = DooghSkins.Art("ChainLock");
         for (int i = 0; i < Ids.Length; i++)
         {
             string id = Ids[i];
-            var card = Rect(id, grid, (i % 3 - 1) * 275, 280 - i / 3 * 290, 253, 263);
+            float x = (i % 3 - 1) * 275;
+            int row = i / 3;
+            float y = scrollCards ? -144 - row * 290 : IsSoda ? 210 : 280 - row * 290;
+            var card = Rect(id, cardList, x, y, 253, 263);
+            if (scrollCards)
+            {
+                card.anchorMin = card.anchorMax = new Vector2(0.5f, 1f);
+                card.anchoredPosition = new Vector2(x, y);
+            }
             var bg = card.gameObject.AddComponent<Image>();
             bg.sprite = buttonSprite;
             cards.Add(bg);
@@ -107,12 +161,14 @@ public class SkinPicker : MonoBehaviour
             btn.targetGraphic = bg;
             string displayName = Names[i];
             btn.onClick.AddListener(() => Choose(id, displayName));
-            var art = Rect("Preview", card, 0, 14, 208, 158).gameObject.AddComponent<Image>();
+            float previewWidth = IsDoogh && id == "Classic" ? 236f : 208f;
+            var art = Rect("Preview", card, 0, 14, previewWidth, 158).gameObject.AddComponent<Image>();
             art.sprite = Preview(id);
             art.preserveAspect = true;
             art.raycastTarget = false;
-            Text(card, Names[i], -2, -86, 205, 52, 34, Ink);
-            marks.Add(Text(card, "SELECTED", 0, 103, 142, 30, 26, Ink).gameObject);
+            Text(card, browsingCollection ? PersianText.Fix(Names[i].Replace('ي', 'ی').Replace('ك', 'ک').Replace('ى', 'ی')) : Names[i], -2, -86, 205, 52, 34, Ink).richText = false;
+            marks.Add(Text(card, IsSoda ? "[X] ON" : "SELECTED", 0, 103, 142, 30, 26, Ink).gameObject);
+            if (IsSoda) Text(card, "[ ] OFF", 0, 103, 142, 30, 26, Ink);
             var locked = Rect("Locked", card, 0, 0, 253, 263);
             locks.Add(locked.gameObject);
             if (id != "Classic")
@@ -125,25 +181,111 @@ public class SkinPicker : MonoBehaviour
                 var priceTag = tag.gameObject.AddComponent<Image>();
                 priceTag.color = Ink;
                 priceTag.raycastTarget = false;
-                Text(tag, "BUY  " + Inventory.Price(id), 0, 0, 144, 36, 29, Yellow);
+                Text(tag, "BUY  " + Price(id), 0, 0, 144, 36, 29, Yellow);
             }
         }
-        purchaseMessage = Text(grid, "", 0, -476, 810, 50, 36, Yellow);
+        if (browsingCollection) AddPhotoCard(cardList, Ids.Length);
+        if (IsSoda)
+            Text(grid, "TAP AN OWNED CAN TO TURN IT ON OR OFF", 0, -30, 820, 78, 40, Ink);
+        purchaseMessage = Text(grid, "", 0, -476, 810, 50, 36, Ink);
         MenuButton(grid, "Back Button", "BACK", 0, -575, 350, 91, 54, () => Close());
-        if (!backgrounds) BuildGuide();
+        if (IsDoogh) BuildGuide();
         BuildConfirmation();
+    }
+
+    RectTransform BuildScrollableCards()
+    {
+        var viewport = Rect("Doogh Card Viewport", grid, 0, -15, 820, 860);
+        viewport.gameObject.AddComponent<Image>().color = Color.clear;
+        viewport.gameObject.AddComponent<RectMask2D>();
+
+        var scroll = viewport.gameObject.AddComponent<ScrollRect>();
+        scroll.viewport = viewport;
+        scroll.horizontal = false;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
+        scroll.scrollSensitivity = 60f;
+
+        int rows = (Ids.Length + (browsingCollection ? 1 : 0) + 2) / 3;
+        var content = Rect("Doogh Cards", viewport, 0, 0, 820, rows * 290);
+        content.anchorMin = content.anchorMax = content.pivot = new Vector2(0.5f, 1f);
+        content.anchoredPosition = Vector2.zero;
+        scroll.content = content;
+
+        var track = Rect("Doogh Scrollbar", grid, 426, -15, 14, 860);
+        track.gameObject.AddComponent<Image>().color = new Color32(22, 23, 32, 85);
+        var slidingArea = Rect("Sliding Area", track, 0, 0, 0, 0);
+        slidingArea.anchorMin = Vector2.zero;
+        slidingArea.anchorMax = Vector2.one;
+        var handle = Rect("Handle", slidingArea, 0, 0, 0, 0);
+        var thumb = handle.gameObject.AddComponent<Image>();
+        thumb.color = Yellow;
+        var scrollbar = track.gameObject.AddComponent<Scrollbar>();
+        scrollbar.direction = Scrollbar.Direction.BottomToTop;
+        scrollbar.handleRect = handle;
+        scrollbar.targetGraphic = thumb;
+        scroll.verticalScrollbar = scrollbar;
+        scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+        return content;
+    }
+
+    TMP_Text Heading(Transform parent, string caption, float y, float width, float height, float size)
+    {
+        var style = transform.Find("Title").GetComponent<TMP_Text>();
+        var label = Text(parent, caption, 0, y, width, height, size, Yellow);
+        label.font = style.font;
+        label.fontSharedMaterial = style.fontSharedMaterial;
+        label.characterSpacing = 4f;
+        label.rectTransform.localRotation = Quaternion.Euler(0, 0, 3f);
+        return label;
+    }
+
+    static void AddIcon(Transform parent, string icon, float size)
+    {
+        var image = Rect(icon + " Icon", parent, 0, 0, size, size).gameObject.AddComponent<Image>();
+        image.sprite = Resources.Load<Sprite>("ShopIcons/" + icon);
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+    }
+
+    void AddIconCard(string icon, float x, Collection target)
+    {
+        var picker = gameObject.AddComponent<SkinPicker>();
+        var card = Rect(icon + " Skins Button", grid, x, 115, 270, 320);
+        var frame = card.gameObject.AddComponent<Image>();
+        frame.color = Yellow;
+        var face = Rect("Face", card, 0, 0, 250, 300);
+        face.gameObject.AddComponent<Image>().color = Color.white;
+        AddIcon(face, icon, 220);
+        var button = card.gameObject.AddComponent<Button>();
+        button.targetGraphic = frame;
+        button.onClick.AddListener(() => picker.Open(font, target));
+    }
+
+    void AddCategory(string caption, float y, Collection target)
+    {
+        var picker = gameObject.AddComponent<SkinPicker>();
+        MenuButton(grid, caption + " Button", caption, 0, y, 560, 110, 62, () => picker.Open(font, target));
     }
 
     void Choose(string id, string displayName)
     {
-        if (Inventory.IsOwned(id))
+        if (browsingCollection && DooghBackgrounds.IsCustom(id))
         {
-            Inventory.Select(id);
+            OpenPhoto(id, displayName);
+            return;
+        }
+        if (IsOwned(id))
+        {
+            if (IsSoda)
+            {
+                if (!selectedSodas.Remove(id)) selectedSodas.Add(id);
+            }
+            else Inventory.Select(id);
             purchaseMessage.text = "";
             Refresh();
             return;
         }
-        int price = Inventory.Price(id);
+        int price = Price(id);
         if (Coin_Counter.WalletBalance < price)
         {
             ShowShortfall(price);
@@ -159,14 +301,13 @@ public class SkinPicker : MonoBehaviour
     void BuildConfirmation()
     {
         confirmation = Rect("Confirm Skin Purchase", page, 0, 0, 0, 0);
-        Text(confirmation, "CONFIRM PURCHASE", 0, 390, 800, 110, 76, Yellow);
+        Heading(confirmation, "CONFIRM PURCHASE", 390, 800, 130, 94);
         purchasePreview = Rect("Preview", confirmation, 0, 115, 330, 260).gameObject.AddComponent<Image>();
         purchasePreview.preserveAspect = true;
         purchasePreview.raycastTarget = false;
-        purchaseQuestion = Text(confirmation, "Purchase Question", 0, -152, 790, 186, 60, Color.white);
+        purchaseQuestion = Text(confirmation, "Purchase Question", 0, -152, 790, 186, 60, Ink);
         // Put the actions below all skin cards so a second tap on a card cannot confirm.
-        var cancel = MenuButton(confirmation, "Back Button", "CANCEL", -166, -490, 286, 96, 47, CancelPurchase);
-        cancel.GetComponent<Image>().color = Color.white;
+        MenuButton(confirmation, "Back Button", "CANCEL", -166, -490, 286, 96, 47, CancelPurchase);
         MenuButton(confirmation, "Buy Button", "BUY", 166, -490, 286, 96, 52, ConfirmPurchase);
         confirmation.gameObject.SetActive(false);
     }
@@ -184,10 +325,10 @@ public class SkinPicker : MonoBehaviour
         string id = pendingSkin;
         if (id == null) return;
         CancelPurchase();
-        if (Inventory.TryBuyAndSelect(id))
-            purchaseMessage.text = "PURCHASED AND EQUIPPED";
+        if (IsSoda ? SodaSkins.TryBuy(id) : Inventory.TryBuyAndSelect(id))
+            purchaseMessage.text = IsSoda ? "PURCHASED. TAP THE CAN TO ENABLE IT." : "PURCHASED AND EQUIPPED";
         else
-            ShowShortfall(Inventory.Price(id));
+            ShowShortfall(Price(id));
         Refresh();
     }
 
@@ -203,7 +344,7 @@ public class SkinPicker : MonoBehaviour
         guide.anchorMax = Vector2.one;
         guide.offsetMin = guide.offsetMax = Vector2.zero;
         var top = new Vector2(0.5f, 1f);
-        var heading = Text(guide, "SKIN GUIDE", 0, -80, 780, 108, 86, Yellow).rectTransform;
+        var heading = Heading(guide, "SKIN GUIDE", -80, 780, 120, 101).rectTransform;
         heading.anchorMin = heading.anchorMax = top;
 
         var viewport = Rect("Guide List", guide, 0, 0, 802, 0);
@@ -211,7 +352,7 @@ public class SkinPicker : MonoBehaviour
         viewport.anchorMax = top;
         viewport.offsetMin = new Vector2(-401, 152);
         viewport.offsetMax = new Vector2(401, -149);
-        viewport.gameObject.AddComponent<Image>().color = Ink;
+        viewport.gameObject.AddComponent<Image>().color = new Color32(207, 226, 237, 255);
         viewport.gameObject.AddComponent<RectMask2D>();
         guideScroll = viewport.gameObject.AddComponent<ScrollRect>();
         guideScroll.viewport = viewport;
@@ -232,16 +373,16 @@ public class SkinPicker : MonoBehaviour
             var row = Rect(id, content, 0, 0, 802, 0);
             row.anchorMin = row.anchorMax = row.pivot = top;
             row.anchoredPosition = new Vector2(0, -usedHeight);
-            row.gameObject.AddComponent<Image>().color = new Color32(43, 45, 57, 255);
+            row.gameObject.AddComponent<Image>().color = Color.white;
             var art = Rect("Preview", row, -327, 0, 110, 120).gameObject.AddComponent<Image>();
             art.sprite = Preview(id);
             art.preserveAspect = true;
             art.raycastTarget = false;
             const float textWidth = 630f;
-            var title = Text(row, Names[i], 65, -16, textWidth, 65, 54, Yellow);
+            var title = Text(row, Names[i], 65, -16, textWidth, 65, 54, Ink);
             title.rectTransform.anchorMin = title.rectTransform.anchorMax = title.rectTransform.pivot = top;
             title.alignment = TextAlignmentOptions.TopLeft;
-            var detail = Text(row, AbilityGuide[id], 65, -83, textWidth, 0, 44, Color.white);
+            var detail = Text(row, AbilityGuide[id], 65, -83, textWidth, 0, 44, Ink);
             detail.rectTransform.anchorMin = detail.rectTransform.anchorMax = detail.rectTransform.pivot = top;
             detail.enableWordWrapping = true;
             detail.enableAutoSizing = false;
@@ -274,24 +415,27 @@ public class SkinPicker : MonoBehaviour
         var rect = Rect(name, parent, x, y, width, height);
         var image = rect.gameObject.AddComponent<Image>();
         image.sprite = buttonSprite;
-        image.color = Yellow;
+        bool back = caption == "BACK" || caption == "CANCEL";
+        image.color = back ? Ink : Color.white;
         var button = rect.gameObject.AddComponent<Button>();
         button.targetGraphic = image;
         button.onClick.AddListener(action);
-        Text(rect, caption, 0, 0, width - 16, height - 8, size, Ink);
+        Text(rect, caption, 0, 0, width - 16, height - 8, size, back ? Color.white : Ink);
         return rect;
     }
 
     void Refresh()
     {
         RefreshWallet();
-        string current = Inventory.Current;
+        string current = IsSoda ? null : Inventory.Current;
         for (int i = 0; i < cards.Count; i++)
         {
-            bool selected = Ids[i] == current;
+            bool selected = IsSoda ? selectedSodas.Contains(Ids[i]) : Ids[i] == current;
             cards[i].color = selected ? Yellow : Color.white;
             marks[i].SetActive(selected);
-            locks[i].SetActive(!Inventory.IsOwned(Ids[i]));
+            bool owned = IsOwned(Ids[i]);
+            locks[i].SetActive(!owned);
+            if (IsSoda) cards[i].transform.Find("[ ] OFF").gameObject.SetActive(owned && !selected);
         }
     }
 
@@ -307,6 +451,12 @@ public class SkinPicker : MonoBehaviour
         label.alignment = TextAlignmentOptions.Center;
         label.enableWordWrapping = false;
         label.color = color;
+        if (parent == confirmation || (parent == grid && y < 0))
+        {
+            var tagline = transform.Find("Tagline").GetComponent<TMP_Text>();
+            label.fontSharedMaterial = tagline.fontSharedMaterial;
+            label.color = Color.white;
+        }
         label.raycastTarget = false;
         return label;
     }

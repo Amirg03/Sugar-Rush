@@ -6,6 +6,7 @@ public sealed class SkinProjectile : MonoBehaviour
     SpriteRenderer visual;
     Camera playCamera;
     float expires;
+    public bool IsCherry { get; private set; }
     public bool IsOrangeSeed { get; private set; }
 
     public static SkinProjectile Create(Sprite sprite, GameObject prefab, string skin)
@@ -23,6 +24,7 @@ public sealed class SkinProjectile : MonoBehaviour
         go.AddComponent<PolygonCollider2D>().isTrigger = true;
         var shot = go.AddComponent<SkinProjectile>();
         shot.visual = render;
+        shot.IsCherry = skin == "Milkshake";
         shot.IsOrangeSeed = skin == "Juice";
         shot.body = go.AddComponent<Rigidbody2D>();
         shot.body.gravityScale = 0f;
@@ -39,13 +41,13 @@ public sealed class SkinProjectile : MonoBehaviour
         gameObject.SetActive(true);
         body.position = origin;
         body.velocity = velocity;
-        if (IsOrangeSeed) playCamera = Camera.main;
+        if (IsOrangeSeed || IsCherry) playCamera = Camera.main;
         expires = Time.time + 4f;
     }
 
     void FixedUpdate()
     {
-        bool finished = IsOrangeSeed && playCamera != null ? HasLeftView() : Time.time >= expires;
+        bool finished = playCamera != null ? HasLeftView() : Time.time >= expires;
         if (finished) { gameObject.SetActive(false); return; }
         body.velocity += acceleration * Time.fixedDeltaTime;
         Vector2 v = body.velocity;

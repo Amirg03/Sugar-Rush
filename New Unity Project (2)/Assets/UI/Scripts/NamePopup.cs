@@ -3,7 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// "YOUR NAME" window shown before every game.
+// Player name editor for settings and the game-over shortcut.
 // Accepts Persian letters, English letters (always capital), numbers and spaces.
 // PC: type with the keyboard. Phone: tap the box to open the phone keyboard.
 public class NamePopup : MonoBehaviour
@@ -43,13 +43,23 @@ public class NamePopup : MonoBehaviour
         }
     }
 
+    bool fromSettings;
+
+    public void ShowSettings()
+    {
+        Show();
+        fromSettings = true;
+        card.Find("Go Button").GetComponentInChildren<TMP_Text>().text = "SAVE";
+    }
+
     public void Show()
     {
+        fromSettings = false;
         gameObject.SetActive(true);
         transform.SetAsLastSibling();
-        value = Clean(PlayerPrefs.GetString(PrefKey, ""));
+        card.Find("Go Button").GetComponentInChildren<TMP_Text>().text = "GO!";
+        value = Clean(CurrentName);
         Refresh();
-        OpenKeyboard();
     }
 
     public void Hide()
@@ -126,7 +136,8 @@ public class NamePopup : MonoBehaviour
         CloseKeyboard();
         PlayerPrefs.SetString(PrefKey, name);
         PlayerPrefs.Save();
-        SceneManager.LoadScene(1);
+        if (fromSettings) Hide();
+        else SceneManager.LoadScene(1);
     }
 
     internal static bool HasVisibleName(string name)

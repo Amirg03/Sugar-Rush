@@ -6,6 +6,13 @@ using UnityEngine;
 [RequireComponent(typeof(SpriteRenderer))]
 public class FitBackgroundToCamera : MonoBehaviour
 {
+    Sprite localPhoto;
+    void OnDestroy()
+    {
+        if (localPhoto == null) return;
+        Destroy(localPhoto.texture);
+        Destroy(localPhoto);
+    }
     Camera cam;
     float lastAspect, lastSize;
     void Start()
@@ -13,6 +20,7 @@ public class FitBackgroundToCamera : MonoBehaviour
         if (Application.isPlaying)
         {
             Sprite selected = DooghBackgrounds.SelectedArt();
+            if (DooghBackgrounds.IsCustom(DooghBackgrounds.Inventory.Current)) localPhoto = selected;
             if (selected != null) GetComponent<SpriteRenderer>().sprite = selected;
         }
         Fit();
@@ -39,8 +47,8 @@ public class FitBackgroundToCamera : MonoBehaviour
         transform.localScale = new Vector3(k, k, 1f);
 
         Vector3 c = cam.transform.position;
-        float bottom = c.y - viewH / 2f;
-        float y = bottom + size.y * k / 2f;   // picture's bottom edge on the screen's bottom edge
-        transform.position = new Vector3(c.x, y, transform.position.z);
+        Vector2 pan = localPhoto != null ? DooghBackgrounds.Pan(DooghBackgrounds.Inventory.Current) : new Vector2(.5f, 1f);
+        Vector2 offset = Vector2.Scale(size * k - new Vector2(viewW, viewH), pan - Vector2.one * .5f);
+        transform.position = new Vector3(c.x + offset.x, c.y + offset.y, transform.position.z);
     }
 }

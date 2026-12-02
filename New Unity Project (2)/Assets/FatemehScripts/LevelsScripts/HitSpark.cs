@@ -7,9 +7,10 @@ public class HitSpark : MonoBehaviour
     static Sprite sprite;
     SpriteRenderer sr;
     float t;
+    float size;
     const float Life = 0.14f;
 
-    public static void At(Vector3 pos, SpriteRenderer over)
+    public static void At(Vector3 pos, SpriteRenderer over, float size = 1f)
     {
         if (sprite == null) sprite = MakeSprite();
         var go = new GameObject("Hit Spark");
@@ -18,7 +19,9 @@ public class HitSpark : MonoBehaviour
         var s = go.AddComponent<SpriteRenderer>();
         s.sprite = sprite;
         if (over != null) { s.sortingLayerID = over.sortingLayerID; s.sortingOrder = over.sortingOrder + 10; }
-        go.AddComponent<HitSpark>().sr = s;
+        var spark = go.AddComponent<HitSpark>();
+        spark.sr = s;
+        spark.size = size;
     }
 
     void Update()
@@ -26,7 +29,7 @@ public class HitSpark : MonoBehaviour
         t += Time.deltaTime;
         float k = t / Life;
         if (k >= 1f) { Destroy(gameObject); return; }
-        transform.localScale = Vector3.one * Mathf.Lerp(0.5f, 1.1f, k);
+        transform.localScale = Vector3.one * size * Mathf.Lerp(0.5f, 1.1f, k);
         sr.color = new Color(1f, 1f, 1f, 1f - k);
     }
 

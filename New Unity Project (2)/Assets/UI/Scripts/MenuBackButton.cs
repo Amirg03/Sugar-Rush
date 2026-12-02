@@ -2,18 +2,13 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Android back button: closes the open sub-menu, or quits from the main menu.
-// Also hides the QUIT button on platforms where quitting is not allowed.
 public class MenuBackButton : MonoBehaviour
 {
     public GameObject mainMenu;
-    public GameObject quitButton;
     public NamePopup namePopup;
 
     void Start()
     {
-#if UNITY_IOS || UNITY_WEBGL
-        if (quitButton != null) quitButton.SetActive(false);
-#endif
         if (NamePopup.openOnLoad && namePopup != null)
         {
             NamePopup.openOnLoad = false;
@@ -40,7 +35,9 @@ public class MenuBackButton : MonoBehaviour
 
         if (mainMenu != null && mainMenu.activeSelf)
         {
-            Application.Quit();
+            Button back = FindBack(mainMenu.transform);
+            if (back != null) back.onClick.Invoke();
+            else Application.Quit();
         }
     }
 

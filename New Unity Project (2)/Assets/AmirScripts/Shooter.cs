@@ -85,20 +85,20 @@ public class Shooter : MonoBehaviour
         if (Input.GetKey(KeyCode.Mouse0) && !pressOnUI && Time.time - lastShot >= interval)
         {
             lastShot = Time.time;
-            bool seed = ability.RollOrangeSeed();
+            bool fruit = ability.RollFruitShot();
             if (gas)
             {
-                FirePlayerShot(new Vector2(-0.32f, 1f), seed);
-                FirePlayerShot(new Vector2(0.32f, 1f), seed);
+                FirePlayerShot(new Vector2(-0.32f, 1f), fruit);
+                FirePlayerShot(new Vector2(0.32f, 1f), fruit);
             }
-            FirePlayerShot(Vector2.up, seed);
+            FirePlayerShot(Vector2.up, fruit);
             Sfx.Play("shoot", 0.35f, 0.08f);
         }
     }
 
-    void FirePlayerShot(Vector2 direction, bool seed)
+    void FirePlayerShot(Vector2 direction, bool fruit)
     {
-        if (seed) ability.FireSeed(bulletSpawnPoint, direction);
+        if (fruit) ability.FireFruit(bulletSpawnPoint, direction);
         else ShootStandard(bulletSpawnPoint, direction);
     }
 }

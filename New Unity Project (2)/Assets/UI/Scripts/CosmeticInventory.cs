@@ -38,12 +38,14 @@ public sealed class CosmeticInventory
         SaveSelection(id);
     }
 
-    public bool TryBuyAndSelect(string id)
+    public bool TryBuyAndSelect(string id) => TryBuy(id, select: true);
+
+    public bool TryBuy(string id, bool select = false)
     {
         if (id == null || !prices.TryGetValue(id, out int price)) return false;
         if (IsOwned(id))
         {
-            Select(id);
+            if (select) Select(id);
             return true;
         }
         int balance = Coin_Counter.WalletBalance;
@@ -51,7 +53,12 @@ public sealed class CosmeticInventory
         // Commit the balance, permanent unlock and equipped item in one save.
         Coin_Counter.WalletBalance = balance - price;
         PlayerPrefs.SetInt(ownedPrefix + id, 1);
-        SaveSelection(id);
+        if (select) SaveSelection(id);
+        else
+        {
+            PlayerPrefs.Save();
+            Changed?.Invoke();
+        }
         return true;
     }
 

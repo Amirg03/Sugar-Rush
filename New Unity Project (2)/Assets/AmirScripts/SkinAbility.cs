@@ -19,7 +19,7 @@ public sealed class SkinAbility : MonoBehaviour
         skin = DooghSkins.Current;
         player = GetComponent<SpriteRenderer>();
         shooter = GetComponent<Shooter>();
-        if (skin == "Water" || skin == "Juice" || skin == "Ayran")
+        if (skin == "Water" || skin == "Juice" || skin == "Milkshake" || skin == "Ayran")
             projectileArt = Resources.Load<Sprite>("SkinAbilities/" + skin);
         // The player is deactivated while the revive offer is open.
         music = new GameObject("Round Music").AddComponent<AudioSource>();
@@ -90,9 +90,9 @@ public sealed class SkinAbility : MonoBehaviour
             if (shot != null) Destroy(shot.gameObject);
     }
 
-    public bool RollOrangeSeed() => skin == "Juice" && Random.value < 0.20f;
+    public bool RollFruitShot() => (skin == "Juice" || skin == "Milkshake") && Random.value < 0.20f;
 
-    public void FireSeed(Vector3 origin, Vector2 direction)
+    public void FireFruit(Vector3 origin, Vector2 direction)
     {
         Launch(origin, direction.normalized * 8.5f, 0f);
     }

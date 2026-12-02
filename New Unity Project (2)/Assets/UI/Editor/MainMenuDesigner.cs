@@ -67,15 +67,15 @@ public static class MainMenuDesigner
         BuildLeaderboard(Child(canvas, "LeaderBoardMenu"));
         NamePopup popup = BuildNamePopup(canvas);
 
-        // Every PLAY button now opens the name window first
-        RewirePlay(Child(Child(canvas, "Main Menu"), "Play Button"), popup);
-        RewirePlay(Child(Child(canvas, "ChangeModeMenu"), "Play Button"), popup);
+        var main = Child(canvas, "Main Menu").GetComponent<MainMenu>();
+        main.modeMenu = Child(canvas, "ChangeModeMenu").gameObject;
+        RewirePlay(Child(main.transform, "Play Button"), main.PlayGame);
+        RewirePlay(Child(main.modeMenu.transform, "Play Button"), main.StartRound);
 
         BuildTutorial(canvas);
 
         var back = Get<MenuBackButton>(canvas);
         back.mainMenu = Child(canvas, "Main Menu").gameObject;
-        back.quitButton = Child(back.mainMenu.transform, "Quit Button").gameObject;
         back.namePopup = popup;
 
         EditorSceneManager.MarkSceneDirty(scene);
@@ -271,9 +271,9 @@ public static class MainMenuDesigner
         Get<UIButtonFX>(vs).pulse = true;
 
         StyleButton(Child(menu, "Play Button"), "PLAY", btnLarge, Yellow, Ink, -284, 612, 170, 117, true);
-        StyleButton(Child(menu, "Options Button"), "OPTIONS", btnMedium, White, Ink, -455, 520, 121, 69);
-        StyleButton(Child(menu, "Leaderboard"), "SCORES", btnMedium, White, Ink, -593, 520, 121, 69);
-        StyleButton(Child(menu, "Quit Button"), "QUIT", btnSmall, Ink, White, -718, 383, 92, 54);
+        StyleButton(Child(menu, "Options Button"), "OPTIONS", btnMedium, White, Ink, -593, 520, 121, 69);
+        StyleButton(Child(menu, "Leaderboard"), "SCORES", btnMedium, White, Ink, -731, 520, 121, 69);
+        StyleButton(Child(menu, "Shop Button"), "SHOP", btnSmall, Ink, White, -455, 520, 121, 69);
     }
 
     static Transform Picture(Transform parent, string name, Sprite sprite, float x, float y, float w, float h, int index)
@@ -389,7 +389,7 @@ public static class MainMenuDesigner
                 play.name = "Play Button";
             }
         }
-        StyleButton(play, "PLAY", btnLarge, Yellow, Ink, -330, 560, 155, 105, true);
+        StyleButton(play, "NEXT", btnLarge, Yellow, Ink, -330, 560, 155, 105, true);
         StyleButton(Child(panel, "Back Button"), "BACK", btnSmall, Ink, White, -600, 383, 92, 54);
     }
 
@@ -519,13 +519,13 @@ public static class MainMenuDesigner
 
     // ---------------------------------------------------------------- name + scores
 
-    static void RewirePlay(Transform play, NamePopup popup)
+    static void RewirePlay(Transform play, UnityEngine.Events.UnityAction action)
     {
         if (play == null) return;
         var btn = play.GetComponent<Button>();
         for (int i = btn.onClick.GetPersistentEventCount() - 1; i >= 0; i--)
             UnityEventTools.RemovePersistentListener(btn.onClick, i);
-        UnityEventTools.AddVoidPersistentListener(btn.onClick, popup.Show);
+        UnityEventTools.AddVoidPersistentListener(btn.onClick, action);
     }
 
     static NamePopup BuildNamePopup(Transform canvas)
@@ -1073,16 +1073,16 @@ public static class MainMenuDesigner
         Row(p, "MEDIUM", btnMedium, Yellow, Ink, "NORMAL SPEED", 240);
         Row(p, "HARD", btnMedium, Hex("FF8C1E"), Ink, "FAST!", 130);
         Row(p, "TAHMA!!", btnMedium, Red, White, "CRAZY FAST!!", 20);
-        Body(p, "Text", "THE LONGER YOU PLAY,\nTHE FASTER IT GETS.\n\nCHOOSE A MODE IN\nOPTIONS > GAME MODE\nEVERY MODE HAS ITS OWN TOP 10.", -220, 300, 36);
+        Body(p, "Text", "THE LONGER YOU PLAY,\nTHE FASTER IT GETS.\n\nCHOOSE A MODE AFTER\nTAPPING PLAY\nEVERY MODE HAS ITS OWN TOP 10.", -220, 300, 36);
         pages.Add(p.gameObject);
 
         // 6. Menu buttons
         p = Page(card, "Page Menu", "BUTTONS");
-        Row(p, "PLAY", btnMedium, Yellow, Ink, "TYPE YOUR NAME AND START", 330);
-        Row(p, "OPTIONS", btnMedium, White, Ink, "SOUND VOLUME AND GAME MODE", 190);
+        Row(p, "PLAY", btnMedium, Yellow, Ink, "PICK A MODE AND START PLAYING", 330);
+        Row(p, "OPTIONS", btnMedium, White, Ink, "SOUND, VIBRATION AND TOUR", 190);
         Row(p, "SCORES", btnMedium, White, Ink, "TOP 10 FOR EACH MODE", 50);
-        Row(p, "QUIT", btnMedium, Ink, White, "CLOSE THE GAME", -90);
-        Body(p, "Text", "MANY PLAYERS ON ONE PHONE?\nEACH ONE TYPES THEIR OWN NAME!\n\nTHERE ARE DIFFERENT SKINS.\nEACH HAS ITS OWN SPECIAL ABILITY.", -266, 234, 40);
+        Row(p, "SHOP", btnMedium, Ink, White, "SKINS AND BACKGROUNDS", -90);
+        Body(p, "Text", "MANY PLAYERS ON ONE PHONE?\nCHANGE YOUR NAME IN OPTIONS!\n\nTHERE ARE DIFFERENT SKINS.\nEACH HAS ITS OWN SPECIAL ABILITY.", -266, 234, 40);
         pages.Add(p.gameObject);
 
         // Bottom: counter, SKIP, NEXT

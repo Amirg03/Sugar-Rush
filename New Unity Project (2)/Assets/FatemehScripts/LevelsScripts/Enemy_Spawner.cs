@@ -17,6 +17,7 @@ public class Enemy_Spawner : MonoBehaviour
     static float lastGhostTime = -999f;
 
     readonly List<GameObject> cans = new List<GameObject>();
+    string[] sodaSkins;
     readonly List<GameObject> ghosts = new List<GameObject>();
 
     private void Start()
@@ -27,6 +28,7 @@ public class Enemy_Spawner : MonoBehaviour
             if (p == null) continue;
             if (p.CompareTag("ghost")) ghosts.Add(p); else cans.Add(p);
         }
+        sodaSkins = SodaSkins.EnabledSkins();
         lastGhostTime = Time.time; // no ghost right at the start of a game
         StartCoroutine(Spawner());
     }
@@ -48,7 +50,15 @@ public class Enemy_Spawner : MonoBehaviour
             if (PowerUps.MintActive) wait /= 0.55f;   // MINT: new cans also come slower
             var prefab = Pick();
             Vector3 pos = SpawnPoint();
-            PushAboveScreen(Instantiate(prefab, pos, Quaternion.identity));
+            if (prefab == null) continue;
+            var enemy = Instantiate(prefab, pos, Quaternion.identity);
+            if (sodaSkins.Length > 0 && (enemy.CompareTag("Enemy3") || enemy.CompareTag("Enemy2")) && enemy.TryGetComponent<Enemy>(out var can))
+            {
+                string skin = sodaSkins[Random.Range(0, sodaSkins.Length)];
+                if (skin != SodaSkins.Classic)
+                    can.ApplySodaSkin(enemy.CompareTag("Enemy2") ? SodaSkins.ZeroVariant(skin) : skin);
+            }
+            PushAboveScreen(enemy);
         }
     }
 
@@ -72,7 +82,7 @@ public class Enemy_Spawner : MonoBehaviour
         if (ghostReady || cans.Count == 0)
         {
             lastGhostTime = Time.time;
-            return ghosts[Random.Range(0, ghosts.Count)];
+            return ghosts.Count > 0 ? ghosts[Random.Range(0, ghosts.Count)] : null;
         }
         return cans[Random.Range(0, cans.Count)];
     }
