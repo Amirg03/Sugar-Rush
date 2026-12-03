@@ -6,7 +6,7 @@ using UnityEngine.UI;
 public sealed class PowerUpPurchase : MonoBehaviour
 {
     const int Price = 500;
-    const float OfferCooldown = 10f;
+    const float OfferCooldown = 20f;
     const float ScanInterval = 0.4f;
     const float VisibleSeconds = 8f;
 
