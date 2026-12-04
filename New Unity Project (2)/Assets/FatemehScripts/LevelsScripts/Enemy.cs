@@ -21,7 +21,25 @@ public class Enemy : MonoBehaviour
         // How many bullets each enemy takes: red can 4, black can 3, sugar cube 2
         if (gameObject.CompareTag("Enemy3")) health = 4f;
         else if (gameObject.CompareTag("Enemy2")) health = 3f;
-        else if (gameObject.CompareTag("Enemy1")) health = 2f;
+        else if (gameObject.CompareTag("Enemy1"))
+        {
+            health = 2f;
+            var choices = SodaSkins.Cubes.EnabledSkins();
+            if (choices.Length > 0)
+            {
+                var id = choices[Random.Range(0, choices.Length)];
+                if (id != SodaSkins.Classic && TryGetComponent(out body))
+                {
+                    var sprite = Resources.Load<Sprite>("SugarSkins/" + id);
+                    if (sprite != null)
+                    {
+                        body.sprite = sprite;
+                        damagedSugar = Resources.Load<Sprite>("SugarSkins/" + id + "-Hit");
+                        bodyColor = body.color;
+                    }
+                }
+            }
+        }
         maxHealth = health;
 
         // Cans use solid contacts with the playfield. Sugar and ghosts use the arcade bounds.
@@ -245,6 +263,7 @@ public class Enemy : MonoBehaviour
     Color bodyColor = Color.white;
 
     string sodaSkin;
+    Sprite damagedSugar;
 
     public void ApplySodaSkin(string id)
     {
@@ -266,7 +285,11 @@ public class Enemy : MonoBehaviour
         {
             string file;
             Sprite art = null;
-            if (kind == "Sugar") file = "Sugar1";   // the sugar cube just looks sad after its first hit
+            if (kind == "Sugar")
+            {
+                file = "Sugar1";
+                art = damagedSugar;
+            }
             else
             {
                 float lost = (maxHealth - health) / maxHealth;            // 0..1

@@ -82,7 +82,29 @@ public partial class SkinPicker
             picker.Result = ReadPhoto;
             MenuButton(editor, "Choose Photo", "CHOOSE PHOTO", 0, -200, 460, 78, 44, picker.Browse);
         }
-        else SetDraft(DooghBackgrounds.LoadPhoto(id, false));
+        else
+        {
+            SetDraft(DooghBackgrounds.LoadPhoto(id, false));
+            var delete = MenuButton(editor, "Confirm Delete", "DELETE", 178, -540, 345, 92, 48, () =>
+            {
+                try { DooghBackgrounds.DeletePhoto(id); }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning(ex.Message);
+                    notice.text = "COULD NOT DELETE PHOTO";
+                    return;
+                }
+                RebuildPhotos("BACKGROUND DELETED");
+            });
+            delete.gameObject.SetActive(false);
+            var ask = MenuButton(editor, "Delete Photo", "DELETE PHOTO", 0, -200, 460, 78, 44, () =>
+            {
+                notice.text = "PERMANENTLY DELETE THIS PHOTO?";
+                confirmPhoto.gameObject.SetActive(false);
+                delete.gameObject.SetActive(true);
+            });
+            ask.GetComponent<Button>().onClick.AddListener(() => ask.gameObject.SetActive(false));
+        }
         UpdatePhotoButton();
     }
 
@@ -159,6 +181,11 @@ public partial class SkinPicker
             UpdatePhotoButton();
             return;
         }
+        RebuildPhotos("BACKGROUND EQUIPPED");
+    }
+
+    void RebuildPhotos(string message)
+    {
         CancelPhoto();
         ReleaseThumbnails();
         page.gameObject.SetActive(false);
@@ -166,7 +193,7 @@ public partial class SkinPicker
         cards.Clear(); marks.Clear(); locks.Clear();
         Build();
         Refresh();
-        purchaseMessage.text = "BACKGROUND EQUIPPED";
+        purchaseMessage.text = message;
     }
 
     static void ReleasePhoto(Sprite sprite)

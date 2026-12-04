@@ -88,12 +88,23 @@ public sealed class TeaVisit : MonoBehaviour
         uncle.transform.position = start;
         Sfx.Play("tea_uncle_laugh", .85f, .025f);
 
-        // Snapshot only the cans already visible. Their pictures remain until Uncle reaches them.
+        // Keep each reward at the position of the enemy it replaces.
+        var rewards = new List<(GameObject coin, Vector3 position, int count)>();
         var planes = GeometryUtility.CalculateFrustumPlanes(cam);
         foreach (var can in FindObjectsOfType<Enemy>())
         {
-            if (can.health <= 0 || !(can.CompareTag("Enemy2") || can.CompareTag("Enemy3"))) continue;
-            if (!can.TryGetComponent<SpriteRenderer>(out var art) || !GeometryUtility.TestPlanesAABB(planes, art.bounds)) continue;
+            if (can.health <= 0 || !can.TryGetComponent<SpriteRenderer>(out var art) ||
+                !GeometryUtility.TestPlanesAABB(planes, art.bounds)) continue;
+            var stage = can;
+            int count = 1;
+            while ((stage.CompareTag("Enemy3") || stage.CompareTag("Enemy2")) &&
+                   stage.NextModel != null && count < 4 && stage.NextModel.TryGetComponent<Enemy>(out var child))
+            {
+                count *= 2;
+                stage = child;
+            }
+            if (!stage.CompareTag("Enemy1") || stage.NextModel == null) continue;
+            rewards.Add((stage.NextModel, can.transform.position, count));
             var snack = new GameObject("Soda snack").AddComponent<SpriteRenderer>();
             snack.sprite = art.sprite;
             snack.sortingLayerID = art.sortingLayerID;
@@ -122,6 +133,9 @@ public sealed class TeaVisit : MonoBehaviour
             yield return null;
         }
         EndVisit();
+        foreach (var reward in rewards)
+            for (int i = 0; i < reward.count; i++)
+                Instantiate(reward.coin, reward.position, Quaternion.identity).SetActive(true);
     }
 
     void EndVisit()

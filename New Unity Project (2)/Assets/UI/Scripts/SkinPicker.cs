@@ -17,7 +17,7 @@ public partial class SkinPicker : MonoBehaviour
         { "Ayran", "Foam spills from both sides of the cup and hits enemies below." },
         { "Water", "Sometimes fires a stream of water shots that rain back down." },
         { "Juice", "Each shot has a 20% chance to fire a seed that breaks any can or cube in one hit." },
-        { "Tea", "Tea refills every 30s. Listen for the chime, then tap the full glass. Uncle sweeps across and eats every soda can on screen!" },
+        { "Tea", "Tea refills every 30s. Listen for the chime, then tap the full glass. Uncle eats cans and sugar cubes, then drops coins: 1 per cube, 2 per zero can, 4 per regular can." },
         { "Milkshake", "Each volley has a 20% chance to fire cherries. A cherry bursts on impact, breaking nearby cans and sugar cubes." },
         { "Milk", "A little milk carton flies a figure eight and keeps firing in all 8 directions until it leaves." }
     };
@@ -36,28 +36,31 @@ public partial class SkinPicker : MonoBehaviour
     TMP_FontAsset font;
     Sprite buttonSprite;
 
-    public enum Collection { Doogh, Soda, Backgrounds, Categories, Shop }
+    public enum Collection { Doogh, Soda, Backgrounds, Categories, Shop, Sugar, Enemies }
 
-    readonly HashSet<string> selectedSodas = new HashSet<string>();
+    readonly HashSet<string> selectedEnemies = new HashSet<string>();
     Collection collection;
     bool IsSoda => collection == Collection.Soda;
+    bool IsSugar => collection == Collection.Sugar;
+    bool IsEnemy => IsSoda || IsSugar;
+    EnemySkinCollection EnemyChoices => IsSugar ? SodaSkins.Cubes : SodaSkins.Cans;
     bool IsDoogh => collection == Collection.Doogh;
-    string[] Ids => IsDoogh ? DooghSkins.Ids : IsSoda ? SodaSkins.Ids : DooghBackgrounds.Ids;
-    string[] Names => IsDoogh ? DooghSkins.Names : IsSoda ? SodaSkins.Names : DooghBackgrounds.Names;
-    CosmeticInventory Inventory => IsDoogh ? DooghSkins.Inventory : DooghBackgrounds.Inventory;
-    bool IsOwned(string id) => IsSoda ? SodaSkins.IsOwned(id) : Inventory.IsOwned(id);
-    int Price(string id) => IsSoda ? SodaSkins.Price(id) : Inventory.Price(id);
+    string[] Ids => IsDoogh ? DooghSkins.Ids : IsEnemy ? EnemyChoices.Ids : DooghBackgrounds.Ids;
+    string[] Names => IsDoogh ? DooghSkins.Names : IsEnemy ? EnemyChoices.Names : DooghBackgrounds.Names;
+    CosmeticInventory Inventory => IsDoogh ? DooghSkins.Inventory : IsEnemy ? EnemyChoices.Inventory : DooghBackgrounds.Inventory;
+    bool IsOwned(string id) => Inventory.IsOwned(id);
+    int Price(string id) => Inventory.Price(id);
 
-    Sprite Preview(string id) => IsDoogh ? DooghSkins.Art(id) : IsSoda ? SodaSkins.Art(id) : DooghBackgrounds.Preview(id);
+    Sprite Preview(string id) => IsDoogh ? DooghSkins.Art(id) : IsSugar ? Resources.Load<Sprite>("SugarSkins/" + id) : IsSoda ? SodaSkins.Art(id) : DooghBackgrounds.Preview(id);
 
     public void Open(TMP_FontAsset menuFont, Collection show = Collection.Doogh)
     {
         collection = show;
         font = menuFont;
-        if (IsSoda)
+        if (IsEnemy)
         {
-            selectedSodas.Clear();
-            selectedSodas.UnionWith(SodaSkins.EnabledSkins());
+            selectedEnemies.Clear();
+            selectedEnemies.UnionWith(EnemyChoices.EnabledSkins());
         }
         if (page == null) Build();
         hidden.Clear();
@@ -77,14 +80,14 @@ public partial class SkinPicker : MonoBehaviour
     public bool Close()
     {
         if (page == null || !page.gameObject.activeSelf) return false;
-        if (IsSoda && isActiveAndEnabled)
+        if (IsEnemy && isActiveAndEnabled)
         {
-            if (selectedSodas.Count == 0)
+            if (selectedEnemies.Count == 0)
             {
-                purchaseMessage.text = "SELECT AT LEAST ONE SODA SKIN";
+                purchaseMessage.text = IsSugar ? "SELECT AT LEAST ONE SUGAR SKIN" : "SELECT AT LEAST ONE SODA SKIN";
                 return true;
             }
-            SodaSkins.SaveEnabled(selectedSodas);
+            EnemyChoices.SaveEnabled(selectedEnemies);
         }
         CancelPhoto();
         pendingSkin = null;
@@ -117,7 +120,7 @@ public partial class SkinPicker : MonoBehaviour
         page.offsetMin = page.offsetMax = Vector2.zero;
         page.gameObject.AddComponent<Image>().color = Color.clear;
         grid = Rect("Skin Selection", page, 0, 0, 0, 0);
-        if (collection == Collection.Categories || collection == Collection.Shop)
+        if (collection == Collection.Categories || collection == Collection.Shop || collection == Collection.Enemies)
         {
             bool shop = collection == Collection.Shop;
             if (shop)
@@ -126,17 +129,23 @@ public partial class SkinPicker : MonoBehaviour
                 AddCategory("SKINS", 195, Collection.Categories);
                 AddCategory("BACKGROUNDS", 18, Collection.Backgrounds);
             }
+            else if (collection == Collection.Enemies)
+            {
+                Heading(grid, "ENEMY SKINS", 600, 820, 200, 125);
+                AddIconCard("Soda", -166, Collection.Soda);
+                AddIconCard("Sugar", 166, Collection.Sugar);
+            }
             else
             {
                 Heading(grid, "SKINS", 600, 820, 200, 160);
                 AddIconCard("Doogh", -166, Collection.Doogh);
-                AddIconCard("Soda", 166, Collection.Soda);
+                AddIconCard("Soda", 166, Collection.Enemies);
             }
             MenuButton(grid, "Back Button", "BACK", 0, -575, 350, 91, 54, () => Close());
             return;
         }
 
-        string title = IsDoogh ? "DOOGH SKINS" : IsSoda ? "SODA SKINS" : "BACKGROUND";
+        string title = IsDoogh ? "DOOGH SKINS" : IsSugar ? "SUGAR SKINS" : IsSoda ? "SODA SKINS" : "BACKGROUND";
         Heading(grid, title, 558, IsDoogh ? 440 : 800, 140, IsDoogh ? 84 : 114);
         wallet = Text(grid, "Wallet", 0, 451, 650, 54, 43, Ink);
         if (IsDoogh) MenuButton(grid, "Guide Button", "GUIDE", 315, 525, 172, 80, 44, () => ShowGuide(true));
@@ -169,8 +178,8 @@ public partial class SkinPicker : MonoBehaviour
             art.preserveAspect = true;
             art.raycastTarget = false;
             Text(card, browsingCollection ? PersianText.Fix(Names[i].Replace('ي', 'ی').Replace('ك', 'ک').Replace('ى', 'ی')) : Names[i], -2, -86, 205, 52, 34, Ink).richText = false;
-            marks.Add(Text(card, IsSoda ? "[X] ON" : "SELECTED", 0, 103, 142, 30, 26, Ink).gameObject);
-            if (IsSoda) Text(card, "[ ] OFF", 0, 103, 142, 30, 26, Ink);
+            marks.Add(Text(card, IsEnemy ? "[X] ON" : "SELECTED", 0, 103, 142, 30, 26, Ink).gameObject);
+            if (IsEnemy) Text(card, "[ ] OFF", 0, 103, 142, 30, 26, Ink);
             var locked = Rect("Locked", card, 0, 0, 253, 263);
             locks.Add(locked.gameObject);
             if (id != "Classic")
@@ -187,8 +196,8 @@ public partial class SkinPicker : MonoBehaviour
             }
         }
         if (browsingCollection) AddPhotoCard(cardList, Ids.Length);
-        if (IsSoda)
-            Text(grid, "TAP AN OWNED CAN TO TURN IT ON OR OFF", 0, -315, 820, 78, 40, Ink);
+        if (IsEnemy)
+            Text(grid, IsSugar ? "TAP AN OWNED CUBE TO TURN IT ON OR OFF" : "TAP AN OWNED CAN TO TURN IT ON OR OFF", 0, -315, 820, 78, 40, Ink);
         purchaseMessage = Text(grid, "", 0, -476, 810, 50, 36, Ink);
         MenuButton(grid, "Back Button", "BACK", 0, -575, 350, 91, 54, () => Close());
         if (IsDoogh) BuildGuide();
@@ -241,9 +250,9 @@ public partial class SkinPicker : MonoBehaviour
         return label;
     }
 
-    static void AddIcon(Transform parent, string icon, float size)
+    static void AddIcon(Transform parent, string icon, float size, float x = 0, float y = 0)
     {
-        var image = Rect(icon + " Icon", parent, 0, 0, size, size).gameObject.AddComponent<Image>();
+        var image = Rect(icon + " Icon", parent, x, y, size, size).gameObject.AddComponent<Image>();
         image.sprite = Resources.Load<Sprite>("ShopIcons/" + icon);
         image.preserveAspect = true;
         image.raycastTarget = false;
@@ -257,7 +266,12 @@ public partial class SkinPicker : MonoBehaviour
         frame.color = Yellow;
         var face = Rect("Face", card, 0, 0, 250, 300);
         face.gameObject.AddComponent<Image>().color = Color.white;
-        AddIcon(face, icon, 220);
+        if (target == Collection.Enemies)
+        {
+            AddIcon(face, "Soda", 177, -46, 16);
+            AddIcon(face, "Sugar", 116, 52, -40);
+        }
+        else AddIcon(face, icon, 220);
         var button = card.gameObject.AddComponent<Button>();
         button.targetGraphic = frame;
         button.onClick.AddListener(() => picker.Open(font, target));
@@ -278,9 +292,9 @@ public partial class SkinPicker : MonoBehaviour
         }
         if (IsOwned(id))
         {
-            if (IsSoda)
+            if (IsEnemy)
             {
-                if (!selectedSodas.Remove(id)) selectedSodas.Add(id);
+                if (!selectedEnemies.Remove(id)) selectedEnemies.Add(id);
             }
             else Inventory.Select(id);
             purchaseMessage.text = "";
@@ -295,7 +309,7 @@ public partial class SkinPicker : MonoBehaviour
         }
         pendingSkin = id;
         purchasePreview.sprite = Preview(id);
-        purchaseQuestion.text = "BUY " + displayName + "\nFOR " + price + " COINS?";
+        purchaseQuestion.text = "BUY " + PersianText.Fix(displayName) + "\nFOR " + price + " COINS?";
         grid.gameObject.SetActive(false);
         confirmation.gameObject.SetActive(true);
     }
@@ -327,8 +341,8 @@ public partial class SkinPicker : MonoBehaviour
         string id = pendingSkin;
         if (id == null) return;
         CancelPurchase();
-        if (IsSoda ? SodaSkins.TryBuy(id) : Inventory.TryBuyAndSelect(id))
-            purchaseMessage.text = IsSoda ? "PURCHASED. TAP THE CAN TO ENABLE IT." : "PURCHASED AND EQUIPPED";
+        if (IsEnemy ? Inventory.TryBuy(id) : Inventory.TryBuyAndSelect(id))
+            purchaseMessage.text = IsSugar ? "PURCHASED. TAP THE CUBE TO ENABLE IT." : IsSoda ? "PURCHASED. TAP THE CAN TO ENABLE IT." : "PURCHASED AND EQUIPPED";
         else
             ShowShortfall(Price(id));
         Refresh();
@@ -429,15 +443,15 @@ public partial class SkinPicker : MonoBehaviour
     void Refresh()
     {
         RefreshWallet();
-        string current = IsSoda ? null : Inventory.Current;
+        string current = IsEnemy ? null : Inventory.Current;
         for (int i = 0; i < cards.Count; i++)
         {
-            bool selected = IsSoda ? selectedSodas.Contains(Ids[i]) : Ids[i] == current;
+            bool selected = IsEnemy ? selectedEnemies.Contains(Ids[i]) : Ids[i] == current;
             cards[i].color = selected ? Yellow : Color.white;
             marks[i].SetActive(selected);
             bool owned = IsOwned(Ids[i]);
             locks[i].SetActive(!owned);
-            if (IsSoda) cards[i].transform.Find("[ ] OFF").gameObject.SetActive(owned && !selected);
+            if (IsEnemy) cards[i].transform.Find("[ ] OFF").gameObject.SetActive(owned && !selected);
         }
     }
 

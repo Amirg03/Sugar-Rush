@@ -4,6 +4,7 @@ using UnityEngine;
 // Draws real hour/minute hands on the clock that is painted on the kitchen wall,
 // showing the phone's own time. Sits on the background, so it follows the picture
 // wherever FitBackgroundToCamera scales/moves it.
+[DefaultExecutionOrder(10)]
 [RequireComponent(typeof(SpriteRenderer))]
 public class WallClock : MonoBehaviour
 {
@@ -19,7 +20,7 @@ public class WallClock : MonoBehaviour
 
     void Start()
     {
-        if (DooghBackgrounds.Inventory.Current != "Classic") { enabled = false; return; }
+        if (DooghBackgrounds.Inventory.Current != "Original-Kitchen") { enabled = false; return; }
         var bg = GetComponent<SpriteRenderer>();
         if (bg.sprite == null) return;
 

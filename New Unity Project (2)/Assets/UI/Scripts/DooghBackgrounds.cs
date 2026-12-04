@@ -9,13 +9,14 @@ public static class DooghBackgrounds
     const string Key = "SelectedDooghBackground";
     const string Catalog = "CustomBackgroundCatalog1";
     const string Owned = "OwnedDooghBackground.";
-    static readonly List<string> ids = new List<string> { "Classic", "Oak-Daylight", "Copper-Loft", "Sage-Studio", "Turquoise", "Courtyard", "Teahouse", "NorthernKitchen", "Falafel" };
-    static readonly List<string> names = new List<string> { "CLASSIC", "OAK DAYLIGHT", "COPPER LOFT", "SAGE STUDIO", "TURQUOISE", "COURTYARD", "TEAHOUSE", "NORTHERN KITCHEN", "FALAFEL SHOP" };
+    static readonly List<string> ids = new List<string> { "Classic", "Original-Kitchen", "Oak-Daylight", "Copper-Loft", "Sage-Studio", "Turquoise", "Courtyard", "Teahouse", "NorthernKitchen", "Falafel", "Yalda", "Mashhad", "Marvdasht", "Tabriz", "Shiraz", "Tehran", "Isfahan" };
+    static readonly List<string> names = new List<string> { "CLASSIC", "ORIGINAL KITCHEN", "OAK DAYLIGHT", "COPPER LOFT", "SAGE STUDIO", "TURQUOISE", "COURTYARD", "TEAHOUSE", "NORTHERN KITCHEN", "FALAFEL SHOP", "SHAB-E CHELLEH (YALDA)", "MASHHAD", "MARVDASHT", "TABRIZ", "SHIRAZ", "TEHRAN", "ISFAHAN" };
     public static string[] Ids { get; private set; }
     public static string[] Names { get; private set; }
     static readonly Dictionary<string,int> prices = new Dictionary<string,int> {
-        { "Oak-Daylight", 200 }, { "Copper-Loft", 200 }, { "Sage-Studio", 200 },
-        { "Turquoise", 1000 }, { "Courtyard", 1000 }, { "Teahouse", 1000 }, { "NorthernKitchen", 1000 }, { "Falafel", 1000 }, { "Classic", 0 }
+        { "Original-Kitchen", 200 }, { "Oak-Daylight", 200 }, { "Copper-Loft", 200 }, { "Sage-Studio", 200 },
+        { "Turquoise", 1000 }, { "Courtyard", 1000 }, { "Teahouse", 1000 }, { "NorthernKitchen", 1000 }, { "Falafel", 1000 }, { "Classic", 0 },
+        { "Yalda", 1000 }, { "Mashhad", 700 }, { "Marvdasht", 700 }, { "Tabriz", 700 }, { "Shiraz", 700 }, { "Tehran", 700 }, { "Isfahan", 700 }
     };
     public static readonly CosmeticInventory Inventory = new CosmeticInventory(Key, Owned, "Classic", prices);
     static string FileFor(string id, bool thumb) => Path.Combine(Application.persistentDataPath, id + (thumb ? "-small.jpg" : ".jpg"));
@@ -87,6 +88,28 @@ public static class DooghBackgrounds
 #if UNITY_WEBGL && !UNITY_EDITOR
     [System.Runtime.InteropServices.DllImport("__Internal")] static extern void SugarSyncPhotos();
 #endif
+    public static void DeletePhoto(string id)
+    {
+        int index = ids.IndexOf(id);
+        if (index < 0 || !IsCustom(id)) throw new ArgumentException("Unknown custom photo");
+        File.Delete(FileFor(id, false));
+        if (Inventory.Current == id) Inventory.Select("Classic");
+        ids.RemoveAt(index);
+        names.RemoveAt(index);
+        prices.Remove(id);
+        Snapshot();
+        PlayerPrefs.SetString(Catalog, string.Join("|", ids.FindAll(IsCustom)));
+        foreach (string key in new[] { id, Owned + id, id + ".panX", id + ".panY", id + ".aspect" })
+            PlayerPrefs.DeleteKey(key);
+        PlayerPrefs.Save();
+        try { File.Delete(FileFor(id, true)); }
+        catch (IOException ex) { Debug.LogWarning(ex.Message); }
+        catch (UnauthorizedAccessException ex) { Debug.LogWarning(ex.Message); }
+#if UNITY_WEBGL && !UNITY_EDITOR
+        SugarSyncPhotos();
+#endif
+    }
+
     public static bool Confirm(string id, string name, Texture photo, Vector2 pan, float aspect)
     {
         int cost = id != null && Inventory.Current == id ? 0 : CustomPrice;

@@ -56,6 +56,13 @@ public class Shooter : MonoBehaviour
             rb.freezeRotation = true;
         }
         foreach (var c in bullet.GetComponents<Collider2D>()) c.isTrigger = true;
+        var visual = bullet.GetComponent<SpriteRenderer>();
+        switch (DooghSkins.Current)
+        {
+            case "Juice": visual.color = new Color32(255, 151, 43, 255); break;
+            case "Water": visual.color = new Color32(201, 239, 255, 255); break;
+            case "Tea": visual.color = new Color32(179, 86, 36, 255); break;
+        }
         var projectile = bullet.AddComponent<Bullet2>();
         pool.Add(projectile);
         return projectile;
