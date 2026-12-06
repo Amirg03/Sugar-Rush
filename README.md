@@ -7,7 +7,7 @@
   <a href="docs/images/gameplay-teahouse.png"><img src="https://github.com/Amirg03/Sugar-Rush/raw/cc785f441c5291cf5561467a5545c6a554baea9f/docs/images/gameplay-teahouse.png" width="200" alt="Sugar Rush gameplay in a Persian-style teahouse with a winged doogh bottle, soda cans, and sugar cubes"></a>
   <a href="docs/images/gameplay-yalda.webp"><img src="docs/images/gameplay-yalda.webp" width="186" alt="Sugar Rush gameplay in a snowy Yalda Night setting with pomegranates and stained-glass windows"></a>
 </p>
-<p align="center"><em>Three in-game settings: an Iranian kitchen, a Persian teahouse, and Yalda Night.</em></p>
+<p align="center"><em>A look at some of the game's backgrounds — an Iranian kitchen, a Persian teahouse, and a snowy Yalda Night.</em></p>
 
 [Game AI experiment](#game-ai-procedural-encounters) · Utility-based enemy formations and trajectory forecasting.
 
