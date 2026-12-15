@@ -97,7 +97,7 @@ public class GameOverView : MonoBehaviour
         scoreText.enableAutoSizing = true;
         scoreText.fontSizeMin = 48f;
         scoreText.fontSizeMax = 160f;
-        scoreText.enableWordWrapping = false;
+        scoreText.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
         scoreText.text = score + "  <size=35%><color=#336B48>+" + Coin_Counter.WalletEarned + " WALLET</color></size>";
         recordBadge.SetActive(record);
 
