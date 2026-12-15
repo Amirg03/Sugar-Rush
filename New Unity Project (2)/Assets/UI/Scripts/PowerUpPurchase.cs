@@ -71,7 +71,7 @@ public sealed class PowerUpPurchase : MonoBehaviour
     void Start()
     {
         for (int i = 0; i < 4; i++) weights[i] = PlayerPrefs.GetFloat("OfferRiskLogitV1_" + i, Prior[i]);
-        player = FindObjectOfType<Shooter>();
+        player = FindFirstObjectByType<Shooter>();
         if (player == null) { enabled = false; return; }
         playerHitbox = player.GetComponent<DooghSkinView>().BodyHitbox;
         playCamera = Camera.main;
@@ -139,7 +139,7 @@ public sealed class PowerUpPurchase : MonoBehaviour
         float total = 0f;
         float strongestApproach = 0f;
         float weightedHealth = 0f;
-        foreach (var enemy in FindObjectsOfType<Enemy>())
+        foreach (var enemy in FindObjectsByType<Enemy>(UnityEngine.FindObjectsSortMode.InstanceID))
         {
             if (enemy.health <= 0f || enemy.CompareTag("ghost") ||
                 !enemy.TryGetComponent<Rigidbody2D>(out var body) ||
@@ -289,7 +289,7 @@ public sealed class PowerUpPurchase : MonoBehaviour
         icon.preserveAspect = true;
         icon.raycastTarget = false;
 
-        var score = FindObjectOfType<Coin_Counter>();
+        var score = FindFirstObjectByType<Coin_Counter>();
         var font = score != null && score.label != null ? score.label.font : null;
         nameLabel = Label(card, "Power", 22f, 31f, Color.white, font);
         Label(card, "Price", -20f, 27f, new Color32(255, 211, 0, 255), font).text = Price + " COINS";
@@ -303,7 +303,7 @@ public sealed class PowerUpPurchase : MonoBehaviour
         if (font != null) label.font = font;
         label.fontSize = size;
         label.alignment = TextAlignmentOptions.Center;
-        label.enableWordWrapping = false;
+        label.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
         label.color = color;
         label.raycastTarget = false;
         return label;
