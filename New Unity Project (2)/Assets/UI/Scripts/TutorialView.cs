@@ -83,7 +83,7 @@ public class TutorialView : MonoBehaviour
         {
             foreach (var label in page.GetComponentsInChildren<TMP_Text>(true))
             {
-                if (label.enableWordWrapping && label.name != "Title" && label.transform.parent == page.transform)
+                if ((label.textWrappingMode == TMPro.TextWrappingModes.Normal || label.textWrappingMode == TMPro.TextWrappingModes.PreserveWhitespace) && label.name != "Title" && label.transform.parent == page.transform)
                     FitParagraph(label);
             }
         }
