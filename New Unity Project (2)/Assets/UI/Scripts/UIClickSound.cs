@@ -10,7 +10,7 @@ public static class UIClickSound
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Init()
     {
-        if (Object.FindObjectOfType<ClickSoundRunner>() != null) return;
+        if (Object.FindFirstObjectByType<ClickSoundRunner>() != null) return;
         var go = new GameObject("UI Click Sound");
         Object.DontDestroyOnLoad(go);
         go.AddComponent<ClickSoundRunner>();
