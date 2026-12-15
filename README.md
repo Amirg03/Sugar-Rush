@@ -1,13 +1,13 @@
 # Sugar Rush
 
-**A portrait arcade shooter where a winged bottle of doogh takes on bouncing soda cans and sugar cubes.** Dodge across a kitchen table, collect the coins your shots knock loose, and see how long you can keep up as the pace rises.
+**A portrait arcade shooter where a winged bottle of doogh takes on bouncing soda cans and sugar cubes.** Dodge across playfields inspired by Iranian cities, historic landmarks, traditional teahouses, and Yalda Night, collect the coins your shots knock loose, and see how long you can keep up as the pace rises.
 
 <p align="center">
   <a href="docs/images/gameplay-kitchen.png"><img src="https://github.com/Amirg03/Sugar-Rush/raw/cc785f441c5291cf5561467a5545c6a554baea9f/docs/images/gameplay-kitchen.png" width="200" alt="Sugar Rush gameplay in a bright kitchen with the winged milk carton, bouncing soda cans, and a score of 41"></a>
   <a href="docs/images/gameplay-teahouse.png"><img src="https://github.com/Amirg03/Sugar-Rush/raw/cc785f441c5291cf5561467a5545c6a554baea9f/docs/images/gameplay-teahouse.png" width="200" alt="Sugar Rush gameplay in a Persian-style teahouse with a winged doogh bottle, soda cans, and sugar cubes"></a>
   <a href="docs/images/gameplay-yalda.webp"><img src="docs/images/gameplay-yalda.webp" width="186" alt="Sugar Rush gameplay in a snowy Yalda Night setting with pomegranates and stained-glass windows"></a>
 </p>
-<p align="center"><em>A look at some of the game's backgrounds — an Iranian kitchen, a Persian teahouse, and a snowy Yalda Night.</em></p>
+<p align="center"><em>A selection of the game's culturally inspired backgrounds — from Iranian cities and historic landmarks to traditional teahouses and snowy Yalda Night.</em></p>
 
 [Game AI experiment](#game-ai-procedural-encounters) · Utility-based enemy formations and trajectory forecasting.
 
