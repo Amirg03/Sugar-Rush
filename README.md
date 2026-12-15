@@ -51,11 +51,29 @@ To try it, open the experimental branch in Unity and use **Tools → Sugar Rush 
 ## Run the project
 
 1. Clone or download this repository.
-2. In Unity Hub, add the **`New Unity Project (2)`** folder. The project uses **Unity 2022.3.62f3**.
+2. In Unity Hub, add the **`New Unity Project (2)`** folder. On `compat/unity-6`, select an installed Unity 6 editor and follow the migration instructions below. The original source was authored in Unity 2022.3.62f3.
 3. Open [`Assets/Scenes/Menu.unity`](New%20Unity%20Project%20%282%29/Assets/Scenes/Menu.unity) and press **Play**. The menu loads [`Level_1.unity`](New%20Unity%20Project%20%282%29/Assets/Scenes/Level_1.unity).
 4. For Android builds, install Unity's Android Build Support modules and use **Tools → Build Android APK** in the editor. The source also includes a [custom WebGL template](New%20Unity%20Project%20%282%29/Assets/WebGLTemplates/SugarRush).
 
 The Unity project directory is the source for the current game. The root `Server.java` is from an earlier version. The current leaderboard runs locally and requires no server.
+
+## Unity 6 compatibility branch
+
+This branch is based on the original main branch and prepares package dependencies for Unity 6.0 (6000.0) and later Unity 6 editors. Unity 6.4 (6000.4.10f1) and 6.6 (6000.6.12f1) are priority validation targets, not verified builds. Gameplay and serialized assets have not been intentionally changed.
+
+- Unity UI 2.0 includes TextMesh Pro; the separate legacy TMP dependency has been removed. The existing TMP assets and GUIDs are retained.
+- The 2D Animation, PSD Importer, SpriteShape, AI Navigation, Timeline and Test Framework dependencies are updated to Unity 6.0-compatible releases.
+- The old package lock was removed so the selected editor can resolve the dependency graph on first import. Commit the regenerated lock file only after validation on the chosen baseline.
+- ProjectVersion.txt intentionally retains the original editor version until a real Unity import performs the migration. Merely changing the version string is not a valid migration.
+
+### First import and verification
+
+1. Close Unity before changing branches. Use a clean clone/worktree for each editor version to keep imported Library caches and serialized upgrades separate.
+2. Open the project folder using your installed 6000.4.10f1 or 6000.6.12f1 editor (or a recent 6000.0 LTS editor for a broad baseline). Accept the project upgrade and API updater if prompted; allow package resolution and asset import to finish.
+3. Check the Console for compilation/package errors. Open Assets/Scenes/Menu.unity, enter Play Mode and start a run. Verify movement, shooting, enemy bouncing and splitting, pickups, pause, score, wallet, and skin/background selection. Check the Web build if Web Build Support is installed.
+4. For broad compatibility, perform and commit the actual serialization/API migration on the oldest supported Unity 6 editor, then test newer editors in separate clean worktrees. Do not commit higher-editor serialization changes back to the shared baseline without testing the older editor. Do not merge this branch into main until validated.
+
+Official reference: [Upgrade to Unity 6.0](https://docs.unity3d.com/6000.0/Documentation/Manual/UpgradeGuideUnity6.html).
 
 ## Contributors
 
