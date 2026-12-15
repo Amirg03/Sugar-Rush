@@ -25,7 +25,7 @@ public class LoserScoresText : MonoBehaviour
         TMP_Text tmp = GetComponent<TMP_Text>();
         if (tmp != null)
         {
-            tmp.enableWordWrapping = false;
+            tmp.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
             tmp.enableAutoSizing = true;
             tmp.fontSizeMin = 10;
             tmp.fontSizeMax = 42;
