@@ -104,13 +104,13 @@ public class LoserMenu : MonoBehaviour
             TMP_Text text = t != null ? t.GetComponent<TMP_Text>() : null;
             if (text != null)
             {
-                text.enableWordWrapping = false;
+                text.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
                 text.text = "YOUR SCORE\n<size=150%>" + score + "</size>"
                     + (recordThisRun ? "\n<size=70%><color=#FFD600>NEW RECORD!</color></size>" : "");
             }
         }
 
-        Coin_Counter counter = FindObjectOfType<Coin_Counter>();
+        Coin_Counter counter = FindFirstObjectByType<Coin_Counter>();
         if (counter != null) counter.gameObject.SetActive(false);
     }
 
