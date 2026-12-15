@@ -42,7 +42,7 @@ public class PowerUpHud : MonoBehaviour
         frost = FullScreen("Frost", FrostSprite(), new Color(1f, 1f, 1f, 0f));
 
         TMP_FontAsset font = null;
-        counter = FindObjectOfType<Coin_Counter>();
+        counter = FindFirstObjectByType<Coin_Counter>();
         if (counter != null && counter.label != null) font = counter.label.font;
 
         mintChip = Chip("Mint Timer", Resources.Load<Sprite>("PowerUps/Mint"), font, out mintText);
@@ -109,7 +109,7 @@ public class PowerUpHud : MonoBehaviour
         bool mint = PowerUps.MintActive, gas = PowerUps.GasActive;
 
         // hide everything on the GAME OVER screen (the score badge is hidden there too)
-        if (counter == null) counter = FindObjectOfType<Coin_Counter>(true);
+        if (counter == null) counter = FindFirstObjectByType<Coin_Counter>(UnityEngine.FindObjectsInactive.Include);
         bool visible = counter != null && counter.gameObject.activeInHierarchy;
         mint &= visible;
         gas &= visible;
