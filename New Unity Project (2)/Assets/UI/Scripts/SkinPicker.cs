@@ -400,7 +400,7 @@ public partial class SkinPicker : MonoBehaviour
             title.alignment = TextAlignmentOptions.TopLeft;
             var detail = Text(row, AbilityGuide[id], 65, -83, textWidth, 0, 44, Ink);
             detail.rectTransform.anchorMin = detail.rectTransform.anchorMax = detail.rectTransform.pivot = top;
-            detail.enableWordWrapping = true;
+            detail.textWrappingMode = TMPro.TextWrappingModes.Normal;
             detail.enableAutoSizing = false;
             detail.alignment = TextAlignmentOptions.TopLeft;
             float textHeight = Mathf.Ceil(detail.GetPreferredValues(detail.text, textWidth, Mathf.Infinity).y) + 4f;
@@ -465,7 +465,7 @@ public partial class SkinPicker : MonoBehaviour
         label.fontSizeMin = size * 0.78f;
         label.fontSizeMax = size;
         label.alignment = TextAlignmentOptions.Center;
-        label.enableWordWrapping = false;
+        label.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
         label.color = color;
         if (parent == confirmation || (parent == grid && y < 0))
         {
