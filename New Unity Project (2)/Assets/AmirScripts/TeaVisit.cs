@@ -91,7 +91,7 @@ public sealed class TeaVisit : MonoBehaviour
         // Keep each reward at the position of the enemy it replaces.
         var rewards = new List<(GameObject coin, Vector3 position, int count)>();
         var planes = GeometryUtility.CalculateFrustumPlanes(cam);
-        foreach (var can in FindObjectsOfType<Enemy>())
+        foreach (var can in FindObjectsByType<Enemy>(UnityEngine.FindObjectsSortMode.InstanceID))
         {
             if (can.health <= 0 || !can.TryGetComponent<SpriteRenderer>(out var art) ||
                 !GeometryUtility.TestPlanesAABB(planes, art.bounds)) continue;
