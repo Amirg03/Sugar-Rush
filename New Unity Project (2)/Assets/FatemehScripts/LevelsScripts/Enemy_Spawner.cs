@@ -65,7 +65,7 @@ public class Enemy_Spawner : MonoBehaviour
     // Which spawner goes first, second, third... (a different one each game)
     int StartOrder()
     {
-        Enemy_Spawner[] all = FindObjectsOfType<Enemy_Spawner>();
+        Enemy_Spawner[] all = FindObjectsByType<Enemy_Spawner>(UnityEngine.FindObjectsSortMode.InstanceID);
         System.Array.Sort(all, (a, b) => a.transform.position.x.CompareTo(b.transform.position.x));
         int i = System.Array.IndexOf(all, this);
         int shift = (int)(Time.time * 10f) % Mathf.Max(1, all.Length);   // same for all spawners this frame
